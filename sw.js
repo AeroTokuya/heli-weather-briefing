@@ -1,7 +1,7 @@
 // ヘリ・ウェザーブリーフィング Service Worker
 // 方針: 自サイトのシェルのみキャッシュ(ネットワーク優先・失敗時キャッシュ)。
 // 気象データ(外部オリジン)は常に素通しして古いデータを掴まない。
-const CACHE = "hwb-v1";
+const CACHE = "hwb-v2";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (e) => {

@@ -181,6 +181,19 @@
   .chart-img { width: 100%; border-radius: 8px; background: #fff; display: block; }
   .windy-box { position: relative; width: 100%; aspect-ratio: 4/3; max-height: 480px; }
   .windy-box iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; border-radius: 10px; }
+  .embed-tall { position: relative; width: 100%; height: min(78vh, 780px); }
+  .embed-tall iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; border-radius: 10px; background: #fff; }
+  a.btnlink { display: inline-block; text-decoration: none; }
+
+  /* ① brief */
+  .imp-line { display: flex; gap: 8px; align-items: baseline; font-size: 12.5px; padding: 3px 0; line-height: 1.6; }
+  .imp-line .tag { flex: 0 0 auto; font-size: 11px; }
+  .brief-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+  .brief-head .nm { font-weight: 700; font-size: 13.5px; }
+  details.ov { margin-top: 6px; }
+  details.ov summary { cursor: pointer; color: var(--accent); font-size: 12px; line-height: 1.6; }
+  .ov-text { font-size: 12px; line-height: 1.9; white-space: pre-wrap; margin-top: 6px; }
+  .ov-meta { color: var(--muted); font-size: 10.5px; margin-top: 4px; }
 
   /* ⑧ sun */
   table.sun { border-collapse: collapse; width: 100%; font-size: 12px; }
@@ -216,23 +229,33 @@
   </div>
   <div class="head-sub">最終更新: <span id="lastUpdated">未取得</span> · <span id="locStatus">位置取得中...</span></div>
   <nav class="chips">
-    <a href="#sec-charts">① 天気概況</a>
-    <a href="#sec-warnings">② 警報</a>
-    <a href="#sec-metar">③ METAR/TAF</a>
-    <a href="#sec-taf">④ 時系列予報</a>
-    <a href="#sec-llw">⑤ 低層風</a>
-    <a href="#sec-mtw">⑥ 山岳波</a>
-    <a href="#sec-vis">⑦ 視程</a>
-    <a href="#sec-radar">⑧ レーダー</a>
-    <a href="#sec-models">⑨ SCW/GPV</a>
-    <a href="#sec-sun">⑩ 日出没</a>
+    <a href="#sec-brief">① 概況・影響</a>
+    <a href="#sec-charts">② 天気図</a>
+    <a href="#sec-warnings">③ 警報</a>
+    <a href="#sec-metar">④ METAR/TAF</a>
+    <a href="#sec-taf">⑤ 時系列予報</a>
+    <a href="#sec-llw">⑥ 低層風</a>
+    <a href="#sec-mtw">⑦ 山岳波</a>
+    <a href="#sec-vis">⑧ 視程</a>
+    <a href="#sec-radar">⑨ レーダー</a>
+    <a href="#sec-models">⑩ SCW/GPV</a>
+    <a href="#sec-sun">⑪ 日出没</a>
   </nav>
 </header>
 
 <main>
 
+  <section id="sec-brief">
+    <h2>① 天気概況と各地点への影響 <span class="src">全国の概況 → 登録地点ごとの影響を自動生成</span></h2>
+    <div class="card">
+      <div style="font-weight:700; font-size:13px; margin-bottom:6px">全国の概況</div>
+      <div id="natBox"><div class="muted">取得中...</div></div>
+    </div>
+    <div id="spotBriefBox"><div class="card"><div class="muted">登録地点への影響を取得中...</div></div></div>
+  </section>
+
   <section id="sec-charts">
-    <h2>① 天気概況(天気図・悪天予想図) <span class="src">気象庁 — まず概況、次に個別地点</span></h2>
+    <h2>② 天気図・悪天予想図 <span class="src">気象庁</span></h2>
     <div class="card">
       <div class="tabbar" id="wmTabs"></div>
       <div id="wmBox"><div class="muted">取得中...</div></div>
@@ -270,12 +293,12 @@
   </section>
 
   <section id="sec-warnings">
-    <h2>② 警報・注意報 <span class="src">気象庁 — 現在位置と参照地点の地域</span></h2>
+    <h2>③ 警報・注意報 <span class="src">気象庁 — 現在位置と参照地点の地域</span></h2>
     <div id="warningsBox"><div class="muted">取得中...</div></div>
   </section>
 
   <section id="sec-metar">
-    <h2>③ METAR / TAF <span class="src">NOAA AWC</span></h2>
+    <h2>④ METAR / TAF <span class="src">NOAA AWC</span></h2>
     <div class="tabbar">
       <button id="mtabNear" class="active">周辺</button>
       <button id="mtabAll">全国</button>
@@ -291,7 +314,7 @@
   </section>
 
   <section id="sec-taf">
-    <h2>④ 飛行場時系列予報 <span class="src">気象庁 — 30時間先までの風・視程・雲・天気</span></h2>
+    <h2>⑤ 飛行場時系列予報 <span class="src">気象庁 — 30時間先までの風・視程・雲・天気</span></h2>
     <div class="card">
       <div class="tabbar">
         <select id="tafAirport"></select>
@@ -306,7 +329,7 @@
   <div class="spot-select" id="spotSelect"></div>
 
   <section id="sec-llw">
-    <h2>⑤ 低層風・鉛直シアー <span class="src">Open-Meteo数値予報(地点直上のプロファイル) — 地点は下のバーで選択(🌏で全国からも選べます)</span></h2>
+    <h2>⑥ 低層風・鉛直シアー <span class="src">Open-Meteo数値予報(地点直上のプロファイル) — 地点は下のバーで選択(🌏で全国からも選べます)</span></h2>
     <div class="card">
       <div id="llwBox"><div class="muted">取得中...</div></div>
       <div id="shearBox" class="shear-note"></div>
@@ -315,7 +338,7 @@
   </section>
 
   <section id="sec-mtw">
-    <h2>⑥ 山岳波・上空風 <span class="src">850/700hPa風 + Windy</span></h2>
+    <h2>⑦ 山岳波・上空風 <span class="src">850/700hPa風 + Windy</span></h2>
     <div class="card">
       <div id="mtwBox"><div class="muted">取得中...</div></div>
     </div>
@@ -331,16 +354,14 @@
         <button data-overlay="wind" class="active">風</button>
         <button data-overlay="gust">突風</button>
         <button data-overlay="visibility">視程</button>
-        <button data-overlay="lclouds">下層雲</button>
+        <button data-overlay="cbase">雲底(クラウドベース)</button>
       </div>
-      <div id="windyWrap">
-        <button class="primary" id="windyLoadBtn">🌀 Windy地図を読み込む(通信量に注意)</button>
-      </div>
+      <div id="windyWrap"><div class="muted">Windy地図を読み込んでいます...</div></div>
     </div>
   </section>
 
   <section id="sec-vis">
-    <h2>⑦ 視程・下層雲・降水(24時間) <span class="src">Open-Meteo数値予報</span></h2>
+    <h2>⑧ 視程・下層雲・降水(24時間) <span class="src">Open-Meteo数値予報</span></h2>
     <div class="card">
       <div id="visBox"><div class="muted">取得中...</div></div>
       <div class="muted" style="margin-top:6px">視程: 黄=5km未満 / 赤=1.5km未満。雲底の実況はMETAR(③)を確認。</div>
@@ -348,7 +369,7 @@
   </section>
 
   <section id="sec-radar">
-    <h2>⑧ 雨雲レーダー <span class="src">気象庁 高解像度降水ナウキャスト</span></h2>
+    <h2>⑨ 雨雲レーダー <span class="src">気象庁 高解像度降水ナウキャスト</span></h2>
     <div id="radarMap"></div>
     <div class="radar-ctl">
       <input type="range" id="radarSlider" min="0" max="0" value="0" step="1">
@@ -357,11 +378,15 @@
   </section>
 
   <section id="sec-models">
-    <h2>⑨ SCW・GPV(気象モデル詳細) <span class="src">外部サイト</span></h2>
+    <h2>⑩ SCW・GPV(気象モデル詳細) <span class="src">外部サイト</span></h2>
     <div class="card">
       <div style="font-weight:700; font-size:13px; margin-bottom:6px">SCW(Supercomputer Weather)</div>
-      <div id="scwWrap"><button class="primary" id="scwLoadBtn">🌐 SCWを埋め込み表示(通信量に注意)</button></div>
-      <div class="muted" style="margin-top:6px"><a href="https://supercweather.com/" target="_blank" rel="noopener">別タブで開く</a></div>
+      <div class="modal-actions" style="margin-top:0">
+        <a class="primary btnlink" href="https://supercweather.com/" target="_blank" rel="noopener">🌐 SCWを開く(推奨・別タブ)</a>
+        <button class="secondary" id="scwLoadBtn">このページに大きく埋め込む</button>
+      </div>
+      <div id="scwWrap"></div>
+      <div class="muted" style="margin-top:6px">SCWは操作の多い地図サイトのため小さな枠では見づらくなります。基本は別タブでの閲覧を推奨。埋め込む場合は大型表示になり、⛶ボタンで全画面にできます。</div>
     </div>
     <div class="card">
       <div style="font-weight:700; font-size:13px; margin-bottom:6px">GPV気象予報</div>
@@ -371,7 +396,7 @@
   </section>
 
   <section id="sec-sun">
-    <h2>⑩ 日出没 <span class="src">計算値(JST)</span></h2>
+    <h2>⑪ 日出没 <span class="src">計算値(JST)</span></h2>
     <div class="card"><div id="sunBox"></div></div>
   </section>
 
@@ -500,6 +525,13 @@ const JMA_OFFICES = [
   ["430000","熊本県",32.79,130.74],["440000","大分県",33.24,131.61],["450000","宮崎県",31.91,131.42],
   ["460100","鹿児島県(奄美除く)",31.56,130.56],["460040","奄美地方",28.38,129.49],
   ["471000","沖縄本島地方",26.21,127.68],["472000","大東島地方",25.83,131.23],["473000","宮古島地方",24.79,125.28],["474000","八重山地方",24.34,124.16],
+];
+
+// 全国概況(①)に表示する地方代表官署 [予報区コード, 地方ラベル]
+const NAT_OFFICES = [
+  ["016000","北海道"],["040000","東北"],["130000","関東甲信"],["150000","北陸"],
+  ["230000","東海"],["270000","近畿"],["340000","中国"],["370000","四国"],
+  ["400000","九州北部"],["460100","九州南部"],["471000","沖縄"],
 ];
 
 // 気象庁 警報・注意報コード
@@ -663,6 +695,7 @@ const data = {
   om: new Map(),      // "lat,lon" -> open-meteo json(失敗時は前回分を保持)
   omErr: new Map(),   // "lat,lon" -> エラーメッセージ
   warnings: new Map(),// office code -> json
+  overviews: new Map(),// office code -> 府県天気概況json(失敗時は前回分を保持)
   areaJson: null,
 };
 
@@ -1064,6 +1097,199 @@ function renderWarnings(offices) {
   box.innerHTML = parts.join("");
 }
 
+/* ========================= ① 天気概況ブリーフィング ========================= */
+
+// 府県天気概況(テキスト)を取得。失敗時は前回取得分を保持する
+async function fetchOverview(code) {
+  try {
+    data.overviews.set(code, await fetchWithTimeout(`https://www.jma.go.jp/bosai/forecast/data/overview_forecast/${code}.json`, 12000));
+  } catch (e) {
+    if (!data.overviews.has(code)) data.overviews.set(code, { _error: e.message });
+  }
+}
+
+// 影響説明の対象地点: 現在位置 + ⚙️で登録した参照地点
+function briefSpots() {
+  return spots.filter(s => s.kind === "geo" || s.kind === "user");
+}
+
+async function fetchBriefTexts() {
+  const codes = new Set(NAT_OFFICES.map(([c]) => c));
+  for (const s of briefSpots()) {
+    if (s.lat == null) continue;
+    const o = nearestOffice(s.lat, s.lon);
+    if (o) codes.add(o[0]);
+  }
+  await Promise.allSettled(Array.from(codes).map((c) => fetchOverview(c)));
+}
+
+function overviewDetailsHtml(code, label) {
+  const o = data.overviews.get(code);
+  if (!o || o._error) {
+    return `<details class="ov"><summary>${esc(label)}</summary><div class="ov-text muted">概況の取得に失敗しました(${esc(o?._error || "未取得")})</div></details>`;
+  }
+  const first = String(o.text || "").replace(/\s+/g, "").split("。")[0];
+  return `<details class="ov"><summary>${esc(label)} — ${esc(first)}。</summary>
+    <div class="ov-text">${esc(o.text)}</div>
+    <div class="ov-meta">${esc(o.publishingOffice || "")} ${esc(fmtIso(o.reportDatetime))} 発表</div></details>`;
+}
+
+// 全国の概況: 全国METARのフライトカテゴリ集計文 + 地方別の府県天気概況
+function renderNat() {
+  const box = $("natBox");
+  const agg = { IMC: [], MVFR: [], VMC: [] };
+  for (const [icao, st] of Object.entries(STATIONS)) {
+    const cat = normalizeCat(data.metar.get(icao)?.metar?.fltCat);
+    if (agg[cat]) agg[cat].push(st);
+  }
+  const total = agg.IMC.length + agg.MVFR.length + agg.VMC.length;
+  const parts = [];
+  if (total) {
+    const byRegion = (list) => {
+      const m = new Map();
+      for (const st of list) {
+        if (!m.has(st.region)) m.set(st.region, []);
+        m.get(st.region).push(st.jp.replace(/(国際)?空港|飛行場|(航空)?基地|駐屯地|\(.*?\)/g, ""));
+      }
+      return Array.from(m).map(([r, names]) => `${r}: ${names.join("・")}`).join(" / ");
+    };
+    let s;
+    if (!agg.IMC.length && !agg.MVFR.length) {
+      s = `現在、全国${total}空港の実況はすべて<b>VMC</b>です。実況ベースでは有視界飛行への大きな支障はありません。`;
+    } else {
+      const seg = [];
+      if (agg.IMC.length) seg.push(`<b>IMC(計器気象状態)が${agg.IMC.length}空港</b>(${esc(byRegion(agg.IMC))})`);
+      if (agg.MVFR.length) seg.push(`MVFR(限界域)が${agg.MVFR.length}空港(${esc(byRegion(agg.MVFR))})`);
+      s = `現在、全国${total}空港中 ${seg.join("、")}。該当地域では視程・雲底の悪化に注意してください。ほかの${agg.VMC.length}空港はVMCです。`;
+    }
+    parts.push(`<div style="font-size:12.5px; line-height:1.8">${s}</div>`);
+  } else {
+    parts.push(`<div class="muted">METAR取得後に全国の実況サマリを表示します...</div>`);
+  }
+  parts.push(`<div class="section-label">地方別の天気概況(気象庁 — タップで全文)</div>`);
+  parts.push(NAT_OFFICES.map(([code, label]) => overviewDetailsHtml(code, label)).join(""));
+  box.innerHTML = parts.join("");
+}
+
+// 登録地点ごとの影響説明(METAR実況 + 警報 + 向こう12時間の数値予報から自動生成)
+function renderSpotBrief() {
+  const box = $("spotBriefBox");
+  const list = briefSpots();
+  if (!list.length) {
+    box.innerHTML = `<div class="card"><div class="muted">位置情報の取得待ちです。⚙️からよく飛ぶ地点(場外・ヘリポート等)を登録すると、ここに地点ごとの影響が表示されます。</div></div>`;
+    return;
+  }
+  box.innerHTML = list.map(spotBriefHtml).join("");
+}
+
+function spotBriefHtml(s) {
+  const lines = []; // [重要度0✓/1△/2⚠, html]
+  const add = (lv, html) => lines.push([lv, html]);
+  const icon = s.kind === "geo" ? "📍" : "⭐";
+
+  // 実況(METAR)
+  const m = s.icao ? data.metar.get(s.icao.toUpperCase())?.metar : null;
+  let catBadge = "";
+  if (m) {
+    const cat = normalizeCat(m.fltCat);
+    catBadge = `<span class="badge ${cat}">${cat}</span>`;
+    const facts = `風${m.wdir ?? "-"}°/${m.wspd ?? "-"}kt${m.wgst ? "G" + m.wgst : ""}・視程${m.visib ?? "-"}SM・雲${esc(cloudsToText(m.clouds))}`;
+    if (cat === "IMC") add(2, `実況はIMC(${facts}) — 有視界飛行は困難です`);
+    else if (cat === "MVFR") add(1, `実況はMVFR・限界域(${facts})`);
+    else if (cat === "VMC") add(0, `実況はVMC(${facts})`);
+  }
+
+  // 警報・注意報(地点の予報区)
+  const office = s.lat != null ? nearestOffice(s.lat, s.lon) : null;
+  if (office) {
+    const w = data.warnings.get(office[0]);
+    if (w && !w._error) {
+      const names = new Map(); // 警報名 -> 重さ
+      for (const a of (w.areaTypes?.[0]?.areas || [])) {
+        for (const x of (a.warnings || [])) {
+          if (x.status === "解除" || !WARN_CODES[x.code]) continue;
+          const [nm, lv] = WARN_CODES[x.code];
+          if (!names.has(nm) || lv !== "adv") names.set(nm, lv);
+        }
+      }
+      if (names.size) {
+        const worst = Array.from(names.values()).some(v => v !== "adv") ? 2 : 1;
+        add(worst, `${esc(office[1])}に <b>${esc(Array.from(names.keys()).join("・"))}</b> 発表中`);
+      } else {
+        add(0, `${esc(office[1])}に警報・注意報の発表なし`);
+      }
+    }
+  }
+
+  // 数値予報(向こう12時間)
+  const key = omKey(s);
+  const om = key ? data.om.get(key) : null;
+  if (om) {
+    const h = om.hourly;
+    const i0 = omNowIdx(om), i1 = Math.min(i0 + 12, h.time.length - 1);
+    const hourAt = (i) => new Date(h.time[i]).getHours() + "時";
+    // 下層風・突風
+    let wMax = 0, wLbl = "";
+    for (const [k, label, ft] of WIND_LEVELS) {
+      if (ft > 3300) break;
+      for (let i = i0; i <= i1; i++) {
+        const v = h[`wind_speed_${k}`]?.[i];
+        if (v != null && v > wMax) { wMax = v; wLbl = label; }
+      }
+    }
+    let gMax = 0;
+    for (let i = i0; i <= i1; i++) { const g = h.wind_gusts_10m?.[i]; if (g != null && g > gMax) gMax = g; }
+    if (wMax >= 30 || gMax >= 35) add(2, `下層風が強い — 最大${Math.round(wMax)}kt(${esc(wLbl)})・突風${Math.round(gMax)}kt。離着陸・ホバリングの風に警戒`);
+    else if (wMax >= 20 || gMax >= 25) add(1, `下層風やや強い — 最大${Math.round(wMax)}kt(${esc(wLbl)})・突風${Math.round(gMax)}kt`);
+    else add(0, `下層風は穏やか — 最大${Math.round(wMax)}kt・突風${Math.round(gMax)}kt`);
+    // 鉛直シアー
+    const [shear, lo, hi] = maxShear(om, i0, i1);
+    if (shear >= 30) add(2, `鉛直シアー最大${Math.round(shear)}kt(${esc(lo)}〜${esc(hi)}) — LLWSに警戒`);
+    else if (shear >= TH.SHEAR_KT) add(1, `鉛直シアー最大${Math.round(shear)}kt(${esc(lo)}〜${esc(hi)})`);
+    // 視程
+    let vMin = Infinity, vAt = "";
+    for (let i = i0; i <= i1; i++) {
+      const v = h.visibility?.[i];
+      if (v != null && v < vMin) { vMin = v; vAt = hourAt(i); }
+    }
+    if (vMin < Infinity) {
+      const km = vMin / 1000;
+      if (km < 1.5) add(2, `視程の大幅悪化を予想 — 最低${km.toFixed(1)}km(${vAt}頃)。有視界飛行困難のおそれ`);
+      else if (km < 5) add(1, `視程低下を予想 — 最低${km.toFixed(1)}km(${vAt}頃)`);
+      else add(0, `視程は概ね良好 — 最低でも${km >= 10 ? Math.round(km) : km.toFixed(1)}km`);
+    }
+    // 降水
+    let pMax = 0, pAt = "";
+    for (let i = i0; i <= i1; i++) { const p = h.precipitation?.[i]; if (p != null && p > pMax) { pMax = p; pAt = hourAt(i); } }
+    if (pMax >= 4) add(2, `強い降水を予想 — 最大${pMax.toFixed(1)}mm/h(${pAt}頃)`);
+    else if (pMax >= 0.5) add(1, `降水を予想 — 最大${pMax.toFixed(1)}mm/h(${pAt}頃)`);
+    else add(0, `まとまった降水の予想なし`);
+    // 山岳波
+    let w850 = 0;
+    for (let i = i0; i <= i1; i++) { const v = h["wind_speed_850hPa"]?.[i]; if (v != null && v > w850) w850 = v; }
+    if (w850 >= TH.MTW_850_STRONG) add(2, `850hPa最大${Math.round(w850)}kt — 山岳周辺では山岳波・強い乱気流のおそれ`);
+    else if (w850 >= TH.MTW_850_KT) add(1, `850hPa最大${Math.round(w850)}kt — 山岳周辺では山岳波の可能性`);
+  } else {
+    add(0, `<span class="muted">数値予報: ${esc((key && data.omErr.get(key)) || "取得中...")}</span>`);
+  }
+
+  const worst = lines.reduce((a, [lv]) => Math.max(a, lv), 0);
+  const overall = worst >= 2
+    ? `<span class="chip strong">⚠ 警戒 — 運航への影響が大きい要素あり</span>`
+    : worst === 1
+    ? `<span class="chip">△ 注意 — 影響し得る要素あり</span>`
+    : `<span class="chip ok">◎ 大きな支障は予想されていません</span>`;
+  const mark = (lv) => lv >= 2 ? "🔴" : lv === 1 ? "🟡" : "🟢";
+  const sorted = lines.slice().sort((a, b) => b[0] - a[0]); // 重要度の高い順
+  const ovHtml = office ? overviewDetailsHtml(office[0], `${office[1]}の天気概況を読む`) : "";
+  return `<div class="card">
+    <div class="brief-head"><span class="nm">${icon} ${esc(s.name)}</span>${s.icao ? `<span class="muted">${esc(s.icao)}</span>` : ""}${catBadge}${overall}</div>
+    ${sorted.map(([lv, t]) => `<div class="imp-line"><span class="tag">${mark(lv)}</span><span>${t}</span></div>`).join("")}
+    ${ovHtml}
+    <div class="muted" style="margin-top:6px">METAR実況・気象庁警報・向こう12時間の数値予報(Open-Meteo)から自動生成した参考情報です。</div>
+  </div>`;
+}
+
 /* ========================= ③④⑤ 地点別セクション ========================= */
 
 function renderLlw() {
@@ -1159,7 +1385,7 @@ function renderVis() {
 
 /* ========================= Windy埋め込み ========================= */
 
-let windyLoaded = false;
+let windyLoaded = true; // 初期画面から自動表示(読み込みボタンは廃止)
 let windyLevel = "surface";
 let windyOverlay = "wind";
 
@@ -1176,7 +1402,6 @@ function updateWindyIframe() {
   $("windyWrap").innerHTML = `<div class="windy-box"><iframe src="${windyUrl()}" loading="lazy" title="Windy"></iframe></div>`;
 }
 
-$("windyLoadBtn").addEventListener("click", () => { windyLoaded = true; updateWindyIframe(); });
 $("windyLevels").addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b) return;
   windyLevel = b.dataset.level;
@@ -1189,6 +1414,7 @@ $("windyOverlays").addEventListener("click", (e) => {
   $("windyOverlays").querySelectorAll("button").forEach(x => x.classList.toggle("active", x === b));
   updateWindyIframe();
 });
+updateWindyIframe(); // 初期画面で即表示(位置確定前は日本中心、地点選択で追従)
 
 /* ========================= ⑥ 雨雲レーダー ========================= */
 
@@ -1384,8 +1610,17 @@ $("tafPart2").addEventListener("click", () => { tafPart = "QMCJ98_"; renderTaf()
 
 /* ========================= SCW埋め込み ========================= */
 
+// 埋め込みは大型表示(画面の約8割の高さ)+全画面ボタン。見づらい場合は上の別タブリンクを推奨
 $("scwLoadBtn").addEventListener("click", () => {
-  $("scwWrap").innerHTML = `<div class="windy-box"><iframe src="https://supercweather.com/" loading="lazy" title="SCW"></iframe></div>`;
+  $("scwWrap").innerHTML = `
+    <div class="embed-tall" id="scwBox" style="margin-top:8px"><iframe src="https://supercweather.com/" loading="lazy" title="SCW" allow="fullscreen"></iframe></div>
+    <div style="margin-top:8px"><button class="secondary" id="scwFsBtn">⛶ 全画面で表示(終了はEscまたは戻る)</button></div>`;
+  $("scwLoadBtn").style.display = "none";
+  $("scwFsBtn").addEventListener("click", () => {
+    const el = $("scwBox");
+    const fs = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (fs) fs.call(el);
+  });
 });
 
 /* ========================= ⑧ 日出没(NOAA太陽高度計算) ========================= */
@@ -1538,7 +1773,11 @@ async function refreshAll() {
   });
   const chartsP = fetchCharts().catch(() => {});
   const radarP = fetchRadarTimes().catch(() => {});
-  await Promise.allSettled([omP, warnP, chartsP, radarP]);
+  const briefP = fetchBriefTexts().catch(() => {});
+  await Promise.allSettled([omP, warnP, chartsP, radarP, briefP]);
+  // ① 概況ブリーフィング(METAR・警報・数値予報・概況テキストが揃ってから生成)
+  renderNat();
+  renderSpotBrief();
   $("lastUpdated").textContent = fmtJst(new Date()) + " JST";
   $("refreshBtn").disabled = false;
 }
