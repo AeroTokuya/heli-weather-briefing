@@ -81,17 +81,6 @@
     background: transparent; color: var(--text); border: 1px solid var(--border);
     padding: 7px 14px; border-radius: 8px; cursor: pointer; font-size: 13px;
   }
-
-  /* ① summary */
-  .spot-sum {
-    border-left: 4px solid var(--ok); cursor: pointer;
-  }
-  .spot-sum.caution { border-left-color: var(--caution); }
-  .spot-sum.strong { border-left-color: var(--strong); }
-  .spot-sum.unk { border-left-color: var(--unk); }
-  .spot-sum .sum-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-  .spot-sum .sum-name { font-weight: 700; font-size: 15px; }
-  .spot-sum .sum-icao { color: var(--muted); font-size: 11px; }
   .chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
   .chip {
     font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 999px;
@@ -99,9 +88,8 @@
   }
   .chip.strong { background: rgba(230,126,34,0.18); color: #f4b183; border-color: rgba(230,126,34,0.55); }
   .chip.ok { background: rgba(46,204,113,0.14); color: #7fe0a8; border-color: rgba(46,204,113,0.4); }
-  .sum-metar { font-family: Consolas, monospace; font-size: 11px; color: #c7d3ea; margin-top: 8px; word-break: break-all; }
 
-  /* ② warnings */
+  /* ① warnings */
   .warn-office { margin-bottom: 8px; }
   .warn-office .office-name { font-weight: 700; font-size: 13px; margin-bottom: 4px; }
   .warn-item { display: flex; gap: 8px; align-items: baseline; font-size: 12.5px; padding: 2px 0; }
@@ -110,7 +98,7 @@
   .wbadge.warn { background: var(--bad); color: #fff; }
   .wbadge.adv { background: var(--caution); color: #201c06; }
 
-  /* ③ metar */
+  /* ② metar */
   .tabbar { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
   .tabbar button {
     background: var(--panel2); border: 1px solid var(--border); color: var(--text);
@@ -162,7 +150,7 @@
   }
   .spot-select button.active { background: var(--accent); color: #06201c; border-color: var(--accent); font-weight: 700; }
 
-  /* ④ LLW matrix */
+  /* ③ LLW matrix */
   .llw-wrap { overflow-x: auto; }
   table.llw { border-collapse: collapse; width: 100%; font-size: 11.5px; min-width: 480px; }
   table.llw th, table.llw td { border: 1px solid var(--border); padding: 4px 6px; text-align: center; white-space: nowrap; }
@@ -176,25 +164,25 @@
   .arrow { display: inline-block; font-size: 12px; }
   .shear-note { font-size: 12px; margin-top: 8px; }
 
-  /* ⑥ vis table */
+  /* ⑤ vis table */
   table.vis { border-collapse: collapse; width: 100%; font-size: 11.5px; }
   table.vis th, table.vis td { border: 1px solid var(--border); padding: 4px 5px; text-align: center; }
   table.vis th { background: var(--panel2); font-size: 10.5px; color: var(--muted); }
   td.v-bad { background: rgba(231,76,60,0.22); color: #ff9c9c; font-weight: 700; }
   td.v-cau { background: rgba(241,196,15,0.14); color: #f6d96b; }
 
-  /* ⑦ radar */
+  /* ⑥ radar */
   #radarMap { height: 420px; border-radius: 12px; border: 1px solid var(--border); }
   .radar-ctl { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
   .radar-ctl input[type="range"] { flex: 1; }
   #radarTime { font-size: 12.5px; min-width: 110px; text-align: right; }
 
-  /* ⑧ charts */
+  /* ⑦ charts */
   .chart-img { width: 100%; border-radius: 8px; background: #fff; display: block; }
   .windy-box { position: relative; width: 100%; aspect-ratio: 4/3; max-height: 480px; }
   .windy-box iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; border-radius: 10px; }
 
-  /* ⑨ sun */
+  /* ⑧ sun */
   table.sun { border-collapse: collapse; width: 100%; font-size: 12px; }
   table.sun th, table.sun td { border: 1px solid var(--border); padding: 5px 6px; text-align: center; }
   table.sun th { background: var(--panel2); color: var(--muted); font-size: 11px; }
@@ -214,6 +202,7 @@
   .fav-row button { background: transparent; border: 1px solid var(--border); color: #ff9c9c; border-radius: 8px; cursor: pointer; }
   .fav-head { display: grid; grid-template-columns: 1fr 64px 76px 76px 34px; gap: 6px; font-size: 10.5px; color: var(--muted); margin-bottom: 4px; }
   .modal-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .modal-sec { font-weight: 700; font-size: 13px; margin: 14px 0 6px; }
   footer { text-align: center; color: var(--muted); font-size: 11px; padding: 18px 14px 30px; line-height: 1.7; max-width: 900px; margin: 0 auto; }
 </style>
 </head>
@@ -225,36 +214,30 @@
     <button class="head-btn" id="refreshBtn" title="全データ再取得">🔄</button>
     <button class="head-btn" id="settingsBtn" title="地点設定">⚙️</button>
   </div>
-  <div class="head-sub">最終更新: <span id="lastUpdated">未取得</span> · 10分ごとに自動更新</div>
+  <div class="head-sub">最終更新: <span id="lastUpdated">未取得</span> · <span id="locStatus">位置取得中...</span></div>
   <nav class="chips">
-    <a href="#sec-summary">① 判定</a>
-    <a href="#sec-warnings">② 警報</a>
-    <a href="#sec-metar">③ METAR/TAF</a>
-    <a href="#sec-llw">④ 低層風</a>
-    <a href="#sec-mtw">⑤ 山岳波</a>
-    <a href="#sec-vis">⑥ 視程</a>
-    <a href="#sec-radar">⑦ レーダー</a>
-    <a href="#sec-charts">⑧ 天気図</a>
-    <a href="#sec-sun">⑨ 日出没</a>
+    <a href="#sec-warnings">① 警報</a>
+    <a href="#sec-metar">② METAR/TAF</a>
+    <a href="#sec-llw">③ 低層風</a>
+    <a href="#sec-mtw">④ 山岳波</a>
+    <a href="#sec-vis">⑤ 視程</a>
+    <a href="#sec-radar">⑥ レーダー</a>
+    <a href="#sec-charts">⑦ 天気図</a>
+    <a href="#sec-sun">⑧ 日出没</a>
   </nav>
 </header>
 
 <main>
 
-  <section id="sec-summary">
-    <h2>① 総合判定 <span class="src">悪天予想がある項目のみCAUTION表示(GO/NO-GO判定はしません)</span></h2>
-    <div id="summaryList"><div class="muted">データ取得中...</div></div>
-  </section>
-
   <section id="sec-warnings">
-    <h2>② 警報・注意報 <span class="src">気象庁</span></h2>
+    <h2>① 警報・注意報 <span class="src">気象庁 — 現在位置と参照地点の地域</span></h2>
     <div id="warningsBox"><div class="muted">取得中...</div></div>
   </section>
 
   <section id="sec-metar">
-    <h2>③ METAR / TAF <span class="src">NOAA AWC</span></h2>
+    <h2>② METAR / TAF <span class="src">NOAA AWC</span></h2>
     <div class="tabbar">
-      <button id="mtabFav" class="active">お気に入り</button>
+      <button id="mtabNear" class="active">周辺</button>
       <button id="mtabAll">全国</button>
       <select id="regionSelect" style="display:none">
         <option value="all">全エリア</option>
@@ -264,13 +247,13 @@
       </select>
     </div>
     <div id="metarBox"><div class="muted">取得中...</div></div>
-    <div class="muted" style="margin-top:6px">※ 自衛隊基地は2011年10月以降METAR/TAFの国際配信を停止しているため原則表示されません(データが流れた時のみ表示)。タップで電文を展開。</div>
+    <div class="muted" style="margin-top:6px">「周辺」は現在位置に近い順+⚙️で追加した参照地点。タップで電文を展開。自衛隊基地は2011年10月以降METAR/TAFの国際配信を停止しているため原則表示されません。</div>
   </section>
 
   <div class="spot-select" id="spotSelect"></div>
 
   <section id="sec-llw">
-    <h2>④ 低層風・鉛直シアー <span class="src">Open-Meteo数値予報(地点直上のプロファイル)</span></h2>
+    <h2>③ 低層風・鉛直シアー <span class="src">Open-Meteo数値予報(地点直上のプロファイル)</span></h2>
     <div class="card">
       <div id="llwBox"><div class="muted">取得中...</div></div>
       <div id="shearBox" class="shear-note"></div>
@@ -279,7 +262,7 @@
   </section>
 
   <section id="sec-mtw">
-    <h2>⑤ 山岳波・上空風 <span class="src">850/700hPa風 + Windy</span></h2>
+    <h2>④ 山岳波・上空風 <span class="src">850/700hPa風 + Windy</span></h2>
     <div class="card">
       <div id="mtwBox"><div class="muted">取得中...</div></div>
     </div>
@@ -304,15 +287,15 @@
   </section>
 
   <section id="sec-vis">
-    <h2>⑥ 視程・下層雲・降水(24時間) <span class="src">Open-Meteo数値予報</span></h2>
+    <h2>⑤ 視程・下層雲・降水(24時間) <span class="src">Open-Meteo数値予報</span></h2>
     <div class="card">
       <div id="visBox"><div class="muted">取得中...</div></div>
-      <div class="muted" style="margin-top:6px">視程: 黄=5km未満 / 赤=1.5km未満。雲底の実況はMETAR(③)を確認。</div>
+      <div class="muted" style="margin-top:6px">視程: 黄=5km未満 / 赤=1.5km未満。雲底の実況はMETAR(②)を確認。</div>
     </div>
   </section>
 
   <section id="sec-radar">
-    <h2>⑦ 雨雲レーダー <span class="src">気象庁 高解像度降水ナウキャスト</span></h2>
+    <h2>⑥ 雨雲レーダー <span class="src">気象庁 高解像度降水ナウキャスト</span></h2>
     <div id="radarMap"></div>
     <div class="radar-ctl">
       <input type="range" id="radarSlider" min="0" max="0" value="0" step="1">
@@ -321,7 +304,7 @@
   </section>
 
   <section id="sec-charts">
-    <h2>⑧ 天気図・悪天予想図 <span class="src">気象庁</span></h2>
+    <h2>⑦ 天気図・悪天予想図 <span class="src">気象庁</span></h2>
     <div class="card">
       <div class="tabbar" id="wmTabs"></div>
       <div id="wmBox"><div class="muted">取得中...</div></div>
@@ -340,7 +323,7 @@
   </section>
 
   <section id="sec-sun">
-    <h2>⑨ 日出没・市民薄明 <span class="src">計算値(JST)</span></h2>
+    <h2>⑧ 日出没 <span class="src">計算値(JST)</span></h2>
     <div class="card"><div id="sunBox"></div></div>
   </section>
 
@@ -348,10 +331,23 @@
 
 <div id="settingsModal">
   <div class="modal-body">
-    <h3 style="margin:0 0 10px; font-size:15px">⚙️ お気に入り地点の編集</h3>
+    <h3 style="margin:0 0 10px; font-size:15px">⚙️ 地点設定</h3>
+
+    <div class="modal-sec" style="margin-top:0">現在位置</div>
+    <div class="muted" style="margin-bottom:6px">
+      通常はブラウザの位置情報を使用します(初回にアクセス許可が必要)。位置情報が使えない環境では手動で指定してください。
+    </div>
+    <label style="font-size:12.5px"><input type="checkbox" id="locManualChk"> 現在位置を手動で指定する</label>
+    <div id="locManualRow" style="display:none; gap:6px; margin-top:6px">
+      <input type="text" id="locLat" placeholder="緯度 例:35.68" inputmode="decimal" style="width:110px">
+      <input type="text" id="locLon" placeholder="経度 例:139.75" inputmode="decimal" style="width:110px">
+    </div>
+
+    <div class="modal-sec">参照地点(任意の空港・場外・ヘリポート)</div>
     <div class="muted" style="margin-bottom:10px">
-      ICAOを入れると METAR/TAF を取得し、緯度経度が空なら観測データから自動補完します。
-      場外・ヘリポート・基地など METAR の無い地点は名前と緯度経度だけでOK(数値予報で全項目表示されます)。
+      近隣の主要空港は現在位置から自動で表示されます。それ以外に常に見たい地点をここに追加してください。
+      ICAOを入れるとMETAR/TAFを取得し、緯度経度が空なら観測データから自動補完します。
+      METARの無い場外・基地などは名前と緯度経度だけでOK(数値予報で全項目表示されます)。
     </div>
     <div class="fav-head"><span>名称</span><span>ICAO</span><span>緯度</span><span>経度</span><span></span></div>
     <div id="favRows"></div>
@@ -372,7 +368,7 @@
   <a href="https://www.jma.go.jp/" target="_blank" rel="noopener">気象庁</a> ·
   <a href="https://www.windy.com/" target="_blank" rel="noopener">Windy.com</a> ·
   地図タイル: 国土地理院<br>
-  本サイトは飛行前の概況把握を補助する参考情報です。数値予報に基づく自動判定であり、実況と異なる場合があります。
+  本サイトは飛行前の概況把握を補助する参考情報です。数値予報に基づく自動表示であり、実況と異なる場合があります。
   正式な運航判断は所定の飛行前ブリーフィング・気象庁の正規資料・NOTAM等に基づいて行ってください。
 </footer>
 
@@ -383,23 +379,15 @@
 
 /* ========================= 定数 ========================= */
 
-// CAUTION閾値(GO/NO-GO判定はせず、超過項目のみ注意チップを表示)
+// 注意表示の閾値(LLWセクションのシアー・山岳波判定で使用)
 const TH = {
-  WIND_KT: 15,        // 地上風
-  WIND_STRONG: 25,    // 地上風(強)
-  GUST_KT: 25,        // 突風
-  GUST_DIFF: 10,      // 突風差
-  VIS_M: 5000,        // 視程注意
-  VIS_BAD: 1500,      // 視程(強)
   SHEAR_KT: 20,       // 鉛直シアー: 3,300ft以下の2高度間の風ベクトル差(kt)
   MTW_850_KT: 25,     // 山岳波注意(850hPa風)
   MTW_850_STRONG: 35, // 山岳波(強)
-  CAPE: 1000,         // 雷
-  LOWCLOUD_PCT: 80,   // 下層雲
-  PRECIP_MM: 1,       // 降水
-  ICING_FZL_M: 1000,  // 着氷: 凍結高度がこの高さ未満で降水あり
-  LOOKAHEAD_H: 12,    // 判定対象時間
 };
+
+const NEARBY_SPOTS = 4;   // 地点セレクタに出す近隣空港数
+const NEARBY_METAR = 8;   // METAR「周辺」タブに出す空港数
 
 // 前作METAR/TAFダッシュボードで配信確認済みの日本の全地点(bbox不可のためids明示指定)
 const STATIONS = {
@@ -478,26 +466,24 @@ const WARN_CODES = {
   "23":["低温注意報","adv"],"24":["霜注意報","adv"],"25":["着氷注意報","adv"],"26":["着雪注意報","adv"],
 };
 
-// Open-Meteoで取得する風のレベル定義 [キー, 表示名, 名目高度ft, AGLかどうか]
+// Open-Meteoで取得する風のレベル定義 [キー, 表示名, 名目高度ft]
 const WIND_LEVELS = [
-  ["10m",  "地上(10m)",   33,   true],
-  ["80m",  "260ft AGL",   260,  true],
-  ["120m", "390ft AGL",   390,  true],
-  ["180m", "590ft AGL",   590,  true],
-  ["950hPa","≒1,600ft",  1600, false],
-  ["925hPa","≒2,500ft",  2500, false],
-  ["900hPa","≒3,200ft",  3200, false],
-  ["850hPa","≒4,800ft",  4800, false],
-  ["700hPa","≒9,900ft",  9900, false],
+  ["10m",  "地上(10m)",   33],
+  ["80m",  "260ft AGL",   260],
+  ["120m", "390ft AGL",   390],
+  ["180m", "590ft AGL",   590],
+  ["950hPa","≒1,600ft",  1600],
+  ["925hPa","≒2,500ft",  2500],
+  ["900hPa","≒3,200ft",  3200],
+  ["850hPa","≒4,800ft",  4800],
+  ["700hPa","≒9,900ft",  9900],
 ];
 
-const DEFAULT_FAVS = [
-  { name:"東京ヘリポート", icao:"RJTI", lat:35.64, lon:139.84 },
-  { name:"羽田", icao:"RJTT", lat:35.55, lon:139.78 },
-  { name:"松本", icao:"RJAF", lat:36.17, lon:137.92 },
-];
+const DEFAULT_LOC = { lat: 35.68, lon: 139.75 }; // 位置情報が使えない時のフォールバック(東京)
 
-const FAV_KEY = "hwbFavorites_v1";
+const SPOT_KEY = "hwbUserSpots_v1";
+const LOC_KEY = "hwbManualLoc_v1";
+const COORD_KEY = "hwbStationCoords_v1";
 const AREA_KEY = "hwbAreaJson_v1";
 const REFRESH_MS = 10 * 60 * 1000;
 
@@ -570,31 +556,73 @@ function dirName(deg) {
   const names = ["北","北東","東","南東","南","南西","西","北西"];
   return names[Math.round(deg / 45) % 8];
 }
+// 2点間距離(NM)
+function distNm(lat1, lon1, lat2, lon2) {
+  const r = Math.PI / 180;
+  const dLat = (lat2 - lat1) * r, dLon = (lon2 - lon1) * r;
+  const a = Math.sin(dLat/2)**2 + Math.cos(lat1*r) * Math.cos(lat2*r) * Math.sin(dLon/2)**2;
+  return 3440.1 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+}
 
 /* ========================= 状態 ========================= */
 
-let favorites = loadFavorites();
+let userSpots = loadJson(SPOT_KEY, []);        // ⚙️で追加した参照地点
+let manualLoc = loadJson(LOC_KEY, null);       // 手動指定の現在位置 {lat,lon} | null
+let stationCoords = loadJson(COORD_KEY, {});   // METAR観測点座標キャッシュ {icao:{lat,lon}}
+let currentLoc = null;                         // {lat, lon, src:"gps"|"manual"|"default"}
+let spots = [];                                // 表示地点リスト(現在位置+近隣空港+参照地点)
 let selectedSpot = 0;
+let metarTab = "near";
+
 const data = {
   metar: new Map(),   // icao -> {metar, taf}
-  om: new Map(),      // fav index -> open-meteo json
-  omErr: new Map(),
+  om: new Map(),      // "lat,lon" -> open-meteo json(失敗時は前回分を保持)
+  omErr: new Map(),   // "lat,lon" -> エラーメッセージ
   warnings: new Map(),// office code -> json
   areaJson: null,
 };
 
-function loadFavorites() {
-  try {
-    const raw = localStorage.getItem(FAV_KEY);
-    if (raw) {
-      const arr = JSON.parse(raw);
-      if (Array.isArray(arr) && arr.length) return arr;
-    }
-  } catch (e) { /* ignore */ }
-  return JSON.parse(JSON.stringify(DEFAULT_FAVS));
+// Open-Meteoキャッシュのキー(地点リストが組み替わってもデータを引き継げるよう座標ベース)
+function omKey(s) {
+  return (s && s.lat != null) ? `${(+s.lat).toFixed(3)},${(+s.lon).toFixed(3)}` : null;
 }
-function saveFavorites() {
-  try { localStorage.setItem(FAV_KEY, JSON.stringify(favorites)); } catch (e) { /* ignore */ }
+
+function loadJson(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    if (raw != null) return JSON.parse(raw);
+  } catch (e) { /* ignore */ }
+  return fallback;
+}
+function saveJson(key, val) {
+  try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) { /* ignore */ }
+}
+
+/* ========================= 現在位置 ========================= */
+
+function getLocation() {
+  if (manualLoc && manualLoc.lat != null) {
+    currentLoc = { lat: manualLoc.lat, lon: manualLoc.lon, src: "manual" };
+    $("locStatus").textContent = `位置: 手動指定 (${manualLoc.lat.toFixed(2)}, ${manualLoc.lon.toFixed(2)})`;
+    return Promise.resolve(currentLoc);
+  }
+  return new Promise((resolve) => {
+    const fallback = () => {
+      currentLoc = { lat: DEFAULT_LOC.lat, lon: DEFAULT_LOC.lon, src: "default" };
+      $("locStatus").textContent = "位置: 既定(東京) — 位置情報を許可するか⚙️で手動指定";
+      resolve(currentLoc);
+    };
+    if (!navigator.geolocation) { fallback(); return; }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        currentLoc = { lat: pos.coords.latitude, lon: pos.coords.longitude, src: "gps" };
+        $("locStatus").textContent = `位置: 現在地 (${currentLoc.lat.toFixed(2)}, ${currentLoc.lon.toFixed(2)})`;
+        resolve(currentLoc);
+      },
+      fallback,
+      { timeout: 8000, maximumAge: 10 * 60 * 1000 }
+    );
+  });
 }
 
 /* ========================= METAR/TAF ========================= */
@@ -608,7 +636,7 @@ function normalizeCat(fltCat) {
 
 function allIds() {
   const set = new Set(Object.keys(STATIONS));
-  for (const f of favorites) if (f.icao) set.add(f.icao.toUpperCase());
+  for (const s of userSpots) if (s.icao) set.add(s.icao.toUpperCase());
   return Array.from(set);
 }
 
@@ -633,33 +661,54 @@ async function fetchMetarTaf() {
     const rec = data.metar.get(m.icaoId) || {};
     rec.metar = m;
     data.metar.set(m.icaoId, rec);
+    if (m.lat != null) stationCoords[m.icaoId] = { lat: m.lat, lon: m.lon };
   }
   for (const t of tafs) {
     const rec = data.metar.get(t.icaoId) || {};
     rec.taf = t;
     data.metar.set(t.icaoId, rec);
+    if (t.lat != null && !stationCoords[t.icaoId]) stationCoords[t.icaoId] = { lat: t.lat, lon: t.lon };
   }
-  // ICAO指定のお気に入りに緯度経度が無ければMETARの観測点座標で自動補完
-  let favUpdated = false;
-  for (const f of favorites) {
-    if (f.icao && (f.lat == null || f.lon == null)) {
-      const m = data.metar.get(f.icao.toUpperCase())?.metar;
-      if (m && m.lat != null) { f.lat = m.lat; f.lon = m.lon; favUpdated = true; }
+  saveJson(COORD_KEY, stationCoords);
+  // ICAO指定の参照地点に緯度経度が無ければ観測点座標で自動補完
+  let updated = false;
+  for (const s of userSpots) {
+    if (s.icao && (s.lat == null || s.lon == null)) {
+      const c = stationCoords[s.icao.toUpperCase()];
+      if (c) { s.lat = c.lat; s.lon = c.lon; updated = true; }
     }
   }
-  if (favUpdated) saveFavorites();
+  if (updated) saveJson(SPOT_KEY, userSpots);
 }
 
-let metarTab = "fav";
+// 現在位置に近い順の空港リスト [{icao, dist}]
+function nearestAirports(n, excludeIcaos = new Set()) {
+  if (!currentLoc) return [];
+  const list = [];
+  for (const [icao, c] of Object.entries(stationCoords)) {
+    if (!STATIONS[icao] || excludeIcaos.has(icao)) continue;
+    list.push({ icao, dist: distNm(currentLoc.lat, currentLoc.lon, c.lat, c.lon) });
+  }
+  list.sort((a, b) => a.dist - b.dist);
+  return list.slice(0, n);
+}
+
 function renderMetar() {
   const box = $("metarBox");
   const rows = [];
-  if (metarTab === "fav") {
-    for (const f of favorites) {
-      const icao = (f.icao || "").toUpperCase();
-      const rec = icao ? data.metar.get(icao) : null;
-      rows.push(metarRowHtml(icao || "—", f.name, rec, STATIONS[icao]?.mil));
+  if (metarTab === "near") {
+    // ⚙️の参照地点(ICAO付き)を先頭に、続いて現在位置に近い順
+    const userIcaos = new Set(userSpots.filter(s => s.icao).map(s => s.icao.toUpperCase()));
+    for (const s of userSpots) {
+      if (!s.icao) continue;
+      const icao = s.icao.toUpperCase();
+      const d = (currentLoc && s.lat != null) ? distNm(currentLoc.lat, currentLoc.lon, s.lat, s.lon) : null;
+      rows.push(metarRowHtml(icao, `⭐ ${s.name || STATIONS[icao]?.jp || ""}`, data.metar.get(icao), STATIONS[icao]?.mil, d));
     }
+    for (const { icao, dist } of nearestAirports(NEARBY_METAR, userIcaos)) {
+      rows.push(metarRowHtml(icao, STATIONS[icao].jp, data.metar.get(icao), STATIONS[icao].mil, dist));
+    }
+    if (!rows.length) rows.push(`<div class="muted">周辺空港を特定中です(METAR取得後に表示されます)...</div>`);
   } else {
     const region = $("regionSelect").value;
     const list = [];
@@ -674,18 +723,19 @@ function renderMetar() {
       const sa = sev[normalizeCat(a[2]?.metar?.fltCat)], sb = sev[normalizeCat(b[2]?.metar?.fltCat)];
       return sa !== sb ? sa - sb : a[0].localeCompare(b[0]);
     });
-    for (const [icao, st, rec] of list) rows.push(metarRowHtml(icao, st.jp, rec, st.mil));
+    for (const [icao, st, rec] of list) rows.push(metarRowHtml(icao, st.jp, rec, st.mil, null));
   }
-  box.innerHTML = rows.join("") || `<div class="muted">表示する地点がありません</div>`;
+  box.innerHTML = rows.join("");
   box.querySelectorAll(".metar-row").forEach((el) => {
     el.addEventListener("click", () => el.classList.toggle("open"));
   });
 }
 
-function metarRowHtml(icao, name, rec, mil) {
+function metarRowHtml(icao, name, rec, mil, dist) {
   const m = rec?.metar, t = rec?.taf;
   const cat = normalizeCat(m?.fltCat);
   const milBadge = mil ? ` <span class="badge" style="background:#8a6d3b;color:#fff">${mil}</span>` : "";
+  const distTxt = dist != null ? ` · ${Math.round(dist)}NM` : "";
   const facts = m
     ? `風 <b>${m.wdir ?? "-"}°/${m.wspd ?? "-"}kt${m.wgst ? "G" + m.wgst : ""}</b> · 視程 <b>${m.visib ?? "-"}SM</b> · 雲 <b>${esc(cloudsToText(m.clouds))}</b> · QNH <b>${m.altim ? Math.round(m.altim) : "-"}</b>`
     : `<span class="muted">METAR未配信</span>`;
@@ -697,7 +747,7 @@ function metarRowHtml(icao, name, rec, mil) {
     <div class="metar-row ${cat}">
       <div class="mr-head">
         <span class="mr-icao">${esc(icao)}</span>
-        <span class="mr-name">${esc(name)}</span>
+        <span class="mr-name">${esc(name)}${distTxt}</span>
         <span class="badge ${cat}">${cat}</span>${milBadge}
       </div>
       <div class="mr-facts">${facts}</div>
@@ -715,6 +765,43 @@ function fmtIso(iso) {
   try { return fmtJst(new Date(iso)) + " JST"; } catch { return iso; }
 }
 
+/* ========================= 地点リスト構築 ========================= */
+
+function buildSpots() {
+  const arr = [];
+  if (currentLoc) {
+    const label = currentLoc.src === "gps" ? "現在位置" : currentLoc.src === "manual" ? "現在位置(手動)" : "現在位置(既定:東京)";
+    arr.push({ name: label, icao: null, lat: currentLoc.lat, lon: currentLoc.lon, kind: "geo" });
+  }
+  const userIcaos = new Set(userSpots.filter(s => s.icao).map(s => s.icao.toUpperCase()));
+  for (const { icao, dist } of nearestAirports(NEARBY_SPOTS, userIcaos)) {
+    const c = stationCoords[icao];
+    arr.push({ name: STATIONS[icao].jp, icao, lat: c.lat, lon: c.lon, kind: "near", dist });
+  }
+  for (const s of userSpots) {
+    arr.push({ name: s.name || s.icao || "地点", icao: s.icao || null, lat: s.lat, lon: s.lon, kind: "user" });
+  }
+  spots = arr;
+  if (selectedSpot >= spots.length) selectedSpot = 0;
+}
+
+function renderSpotSelect() {
+  const el = $("spotSelect");
+  const icon = (s) => s.kind === "geo" ? "📍" : s.kind === "user" ? "⭐" : "🛬";
+  el.innerHTML = spots.map((s, i) =>
+    `<button data-idx="${i}" class="${i === selectedSpot ? "active" : ""}">${icon(s)} ${esc(s.name)}</button>`).join("");
+  el.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => selectSpot(+b.dataset.idx)));
+}
+
+function selectSpot(i) {
+  selectedSpot = Math.min(i, Math.max(spots.length - 1, 0));
+  renderSpotSelect();
+  renderLlw();
+  renderMtw();
+  renderVis();
+  updateWindyIframe();
+}
+
 /* ========================= Open-Meteo ========================= */
 
 function omUrl(lat, lon) {
@@ -724,18 +811,29 @@ function omUrl(lat, lon) {
 }
 
 async function fetchOpenMeteo() {
-  await Promise.all(favorites.map(async (f, i) => {
-    if (f.lat == null || f.lon == null) {
-      data.omErr.set(i, "緯度経度が未設定(METAR取得後に自動補完されます)");
-      return;
-    }
+  await Promise.all(spots.map(async (s) => {
+    const key = omKey(s);
+    if (!key) return;
     try {
-      data.om.set(i, await fetchWithTimeout(omUrl(f.lat, f.lon), 15000));
-      data.omErr.delete(i);
+      data.om.set(key, await fetchWithTimeout(omUrl(s.lat, s.lon), 15000));
+      data.omErr.delete(key);
     } catch (e) {
-      data.omErr.set(i, e.message);
+      // 失敗しても前回取得分があれば保持(omErrは前回分が無い時だけ表示される)
+      data.omErr.set(key, `数値予報の取得失敗: ${e.message}(Open-Meteo側の一時障害の可能性。しばらくして🔄で再試行)`);
     }
   }));
+}
+
+// 選択中地点の予報とエラーを取得
+function omForSelected() {
+  const s = spots[selectedSpot];
+  const key = omKey(s);
+  return {
+    om: key ? data.om.get(key) : null,
+    err: !s ? "地点未選択" :
+         s.lat == null ? "緯度経度が未設定(ICAO地点はMETAR取得後に自動補完されます)" :
+         data.omErr.get(key) || "取得中...",
+  };
 }
 
 // 現在時刻に対応するhourly配列のインデックス
@@ -773,92 +871,7 @@ function maxShear(om, i0, i1) {
   return best;
 }
 
-// お気に入り地点のCAUTIONチップ計算(向こう12時間)
-function computeCautions(om) {
-  const h = om.hourly;
-  const i0 = omNowIdx(om);
-  const i1 = Math.min(i0 + TH.LOOKAHEAD_H, h.time.length - 1);
-  const seg = (arr) => (arr || []).slice(i0, i1 + 1).filter(v => v != null);
-  const max = (arr) => seg(arr).length ? Math.max(...seg(arr)) : null;
-  const min = (arr) => seg(arr).length ? Math.min(...seg(arr)) : null;
-
-  const chips = [];
-  const wind = max(h.wind_speed_10m);
-  if (wind != null && wind >= TH.WIND_STRONG) chips.push([`強風 最大${Math.round(wind)}kt`, "strong"]);
-  else if (wind != null && wind >= TH.WIND_KT) chips.push([`風やや強 最大${Math.round(wind)}kt`, ""]);
-
-  const gust = max(h.wind_gusts_10m);
-  if (gust != null && gust >= TH.GUST_KT) chips.push([`突風 最大${Math.round(gust)}kt`, gust >= 35 ? "strong" : ""]);
-
-  const [shear, lo, hi] = maxShear(om, i0, i1);
-  if (shear >= TH.SHEAR_KT) chips.push([`鉛直シアー ${Math.round(shear)}kt (${lo}〜${hi})`, shear >= 30 ? "strong" : ""]);
-
-  const w850 = max(h["wind_speed_850hPa"]);
-  if (w850 != null && w850 >= TH.MTW_850_STRONG) chips.push([`山岳波リスク大 850hPa ${Math.round(w850)}kt`, "strong"]);
-  else if (w850 != null && w850 >= TH.MTW_850_KT) chips.push([`山岳波注意 850hPa ${Math.round(w850)}kt`, ""]);
-
-  const vis = min(h.visibility);
-  if (vis != null && vis < TH.VIS_BAD) chips.push([`低視程 最低${(vis/1000).toFixed(1)}km`, "strong"]);
-  else if (vis != null && vis < TH.VIS_M) chips.push([`視程低下 最低${(vis/1000).toFixed(1)}km`, ""]);
-
-  const lc = max(h.cloud_cover_low);
-  if (lc != null && lc >= TH.LOWCLOUD_PCT) chips.push([`下層雲多い ${Math.round(lc)}%`, ""]);
-
-  const cape = max(h.cape);
-  if (cape != null && cape >= TH.CAPE) chips.push([`雷発生の可能性 CAPE${Math.round(cape)}`, "strong"]);
-
-  const pr = max(h.precipitation);
-  if (pr != null && pr >= TH.PRECIP_MM) chips.push([`降水 最大${pr.toFixed(1)}mm/h`, ""]);
-
-  // 着氷: 凍結高度が低く降水がある時間帯
-  for (let i = i0; i <= i1; i++) {
-    if ((h.freezing_level_height?.[i] ?? 99999) < TH.ICING_FZL_M && (h.precipitation?.[i] ?? 0) > 0.2) {
-      chips.push([`着氷注意 凍結高度${Math.round(h.freezing_level_height[i])}m`, "strong"]);
-      break;
-    }
-  }
-  return chips;
-}
-
-/* ========================= ① 総合判定 ========================= */
-
-function renderSummary() {
-  const box = $("summaryList");
-  const html = favorites.map((f, i) => {
-    const om = data.om.get(i);
-    const err = data.omErr.get(i);
-    const icao = (f.icao || "").toUpperCase();
-    const m = icao ? data.metar.get(icao)?.metar : null;
-    let cls = "unk", body = "";
-    if (om) {
-      const chips = computeCautions(om);
-      cls = chips.length ? (chips.some(c => c[1] === "strong") ? "strong" : "caution") : "";
-      body = chips.length
-        ? `<div class="chip-row">${chips.map(([t, s]) => `<span class="chip ${s}">⚠ ${esc(t)}</span>`).join("")}</div>`
-        : `<div class="chip-row"><span class="chip ok">✓ 向こう12時間、特記すべき悪天予想なし</span></div>`;
-    } else {
-      body = `<div class="muted" style="margin-top:6px">${esc(err || "数値予報 取得中...")}</div>`;
-    }
-    const metarLine = m ? `<div class="sum-metar">${esc(m.rawOb)}</div>` : "";
-    return `
-      <div class="card spot-sum ${cls}" data-idx="${i}">
-        <div class="sum-head">
-          <span class="sum-name">${esc(f.name)}</span>
-          <span class="sum-icao">${esc(icao)}${f.lat != null ? ` · ${(+f.lat).toFixed(2)},${(+f.lon).toFixed(2)}` : ""}</span>
-        </div>
-        ${body}${metarLine}
-      </div>`;
-  }).join("");
-  box.innerHTML = html || `<div class="muted">⚙️からお気に入り地点を追加してください</div>`;
-  box.querySelectorAll(".spot-sum").forEach((el) => {
-    el.addEventListener("click", () => {
-      selectSpot(+el.dataset.idx);
-      document.getElementById("sec-llw").scrollIntoView({ behavior:"smooth" });
-    });
-  });
-}
-
-/* ========================= ② 警報・注意報 ========================= */
+/* ========================= ① 警報・注意報 ========================= */
 
 function nearestOffice(lat, lon) {
   let best = null, bd = Infinity;
@@ -882,10 +895,15 @@ async function loadAreaJson() {
 }
 
 async function fetchWarnings() {
+  // 現在位置の予報区+参照地点の予報区のみ(初期画面は現在位置周辺をピックアップ)
   const offices = new Map();
-  for (const f of favorites) {
-    if (f.lat == null) continue;
-    const o = nearestOffice(f.lat, f.lon);
+  if (currentLoc) {
+    const o = nearestOffice(currentLoc.lat, currentLoc.lon);
+    if (o) offices.set(o[0], o[1]);
+  }
+  for (const s of userSpots) {
+    if (s.lat == null) continue;
+    const o = nearestOffice(s.lat, s.lon);
     if (o) offices.set(o[0], o[1]);
   }
   await loadAreaJson().catch(() => {});
@@ -901,7 +919,7 @@ async function fetchWarnings() {
 
 function renderWarnings(offices) {
   const box = $("warningsBox");
-  if (!offices.size) { box.innerHTML = `<div class="muted">お気に入り地点が未設定です</div>`; return; }
+  if (!offices.size) { box.innerHTML = `<div class="muted">位置情報の取得待ちです...</div>`; return; }
   const parts = [];
   for (const [code, fallbackName] of offices) {
     const w = data.warnings.get(code);
@@ -928,28 +946,12 @@ function renderWarnings(offices) {
   box.innerHTML = parts.join("");
 }
 
-/* ========================= 地点セレクタ + ④⑤⑥ ========================= */
-
-function renderSpotSelect() {
-  const el = $("spotSelect");
-  el.innerHTML = favorites.map((f, i) =>
-    `<button data-idx="${i}" class="${i === selectedSpot ? "active" : ""}">📍 ${esc(f.name)}</button>`).join("");
-  el.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => selectSpot(+b.dataset.idx)));
-}
-
-function selectSpot(i) {
-  selectedSpot = Math.min(i, favorites.length - 1);
-  renderSpotSelect();
-  renderLlw();
-  renderMtw();
-  renderVis();
-  updateWindyIframe();
-}
+/* ========================= ③④⑤ 地点別セクション ========================= */
 
 function renderLlw() {
   const box = $("llwBox"), shearBox = $("shearBox");
-  const om = data.om.get(selectedSpot);
-  if (!om) { box.innerHTML = `<div class="muted">${esc(data.omErr.get(selectedSpot) || "取得中...")}</div>`; shearBox.innerHTML = ""; return; }
+  const { om, err } = omForSelected();
+  if (!om) { box.innerHTML = `<div class="muted">${esc(err)}</div>`; shearBox.innerHTML = ""; return; }
   const h = om.hourly;
   const i0 = omNowIdx(om);
   const cols = [0, 2, 4, 6, 9, 12].map(dt => i0 + dt).filter(i => i < h.time.length);
@@ -982,8 +984,8 @@ function renderLlw() {
 
 function renderMtw() {
   const box = $("mtwBox");
-  const om = data.om.get(selectedSpot);
-  if (!om) { box.innerHTML = `<div class="muted">${esc(data.omErr.get(selectedSpot) || "取得中...")}</div>`; return; }
+  const { om, err } = omForSelected();
+  if (!om) { box.innerHTML = `<div class="muted">${esc(err)}</div>`; return; }
   const h = om.hourly;
   const i0 = omNowIdx(om);
   const i1 = Math.min(i0 + 12, h.time.length - 1);
@@ -1010,8 +1012,8 @@ function renderMtw() {
 
 function renderVis() {
   const box = $("visBox");
-  const om = data.om.get(selectedSpot);
-  if (!om) { box.innerHTML = `<div class="muted">${esc(data.omErr.get(selectedSpot) || "取得中...")}</div>`; return; }
+  const { om, err } = omForSelected();
+  if (!om) { box.innerHTML = `<div class="muted">${esc(err)}</div>`; return; }
   const h = om.hourly;
   const i0 = omNowIdx(om);
   const cols = [];
@@ -1044,8 +1046,8 @@ let windyLevel = "surface";
 let windyOverlay = "wind";
 
 function windyUrl() {
-  const f = favorites[selectedSpot] || { lat: 36, lon: 138 };
-  const lat = f.lat ?? 36, lon = f.lon ?? 138;
+  const s = spots[selectedSpot] || currentLoc || { lat: 36, lon: 138 };
+  const lat = s.lat ?? 36, lon = s.lon ?? 138;
   return `https://embed.windy.com/embed2.html?lat=${lat}&lon=${lon}&detailLat=${lat}&detailLon=${lon}` +
     `&width=650&height=450&zoom=8&level=${windyLevel}&overlay=${windyOverlay}&product=ecmwf&menu=&message=true` +
     `&marker=true&calendar=now&pressure=&type=map&location=coordinates&detail=&metricWind=kt&metricTemp=%C2%B0C&radarRange=-1`;
@@ -1070,15 +1072,18 @@ $("windyOverlays").addEventListener("click", (e) => {
   updateWindyIframe();
 });
 
-/* ========================= ⑦ 雨雲レーダー ========================= */
+/* ========================= ⑥ 雨雲レーダー ========================= */
 
 let radarMap = null, radarLayer = null, radarFrames = [], radarMarkers = [];
 
 function initRadar() {
-  if (radarMap) return;
+  if (radarMap) {
+    if (currentLoc) radarMap.setView([currentLoc.lat, currentLoc.lon], radarMap.getZoom());
+    updateRadarMarkers();
+    return;
+  }
   radarMap = L.map("radarMap", { zoomControl: true, attributionControl: true });
-  const f = favorites[selectedSpot];
-  radarMap.setView([f?.lat ?? 36.2, f?.lon ?? 138.5], 7);
+  radarMap.setView([currentLoc?.lat ?? 36.2, currentLoc?.lon ?? 138.5], 8);
   L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png", {
     attribution: "地理院タイル", maxZoom: 12,
   }).addTo(radarMap);
@@ -1088,9 +1093,13 @@ function initRadar() {
 function updateRadarMarkers() {
   if (!radarMap) return;
   radarMarkers.forEach(m => m.remove());
-  radarMarkers = favorites.filter(f => f.lat != null).map(f =>
-    L.circleMarker([f.lat, f.lon], { radius: 6, color: "#4fd1c5", fillColor: "#4fd1c5", fillOpacity: 0.6 })
-      .bindTooltip(f.name).addTo(radarMap));
+  radarMarkers = spots.filter(s => s.lat != null).map(s =>
+    L.circleMarker([s.lat, s.lon], {
+      radius: s.kind === "geo" ? 8 : 6,
+      color: s.kind === "geo" ? "#f1c40f" : "#4fd1c5",
+      fillColor: s.kind === "geo" ? "#f1c40f" : "#4fd1c5",
+      fillOpacity: 0.7,
+    }).bindTooltip(s.name).addTo(radarMap));
 }
 
 async function fetchRadarTimes() {
@@ -1137,7 +1146,7 @@ function showRadarFrame(idx) {
 
 $("radarSlider").addEventListener("input", (e) => showRadarFrame(+e.target.value));
 
-/* ========================= ⑧ 天気図 ========================= */
+/* ========================= ⑦ 天気図 ========================= */
 
 async function fetchCharts() {
   // FBJP(国内悪天予想図)は静的URL。キャッシュ回避パラメータ付き
@@ -1167,7 +1176,7 @@ async function fetchCharts() {
   }
 }
 
-/* ========================= ⑨ 日出没(NOAA太陽高度計算) ========================= */
+/* ========================= ⑧ 日出没(NOAA太陽高度計算) ========================= */
 
 function sunEvent(date, lat, lon, zenith, rising) {
   const rad = Math.PI / 180;
@@ -1197,25 +1206,23 @@ function sunEvent(date, lat, lon, zenith, rising) {
 function renderSun() {
   const box = $("sunBox");
   const today = new Date();
-  const rows = favorites.filter(f => f.lat != null).map((f) => {
-    const dawn = sunEvent(today, f.lat, f.lon, 96, true);
-    const rise = sunEvent(today, f.lat, f.lon, 90.833, true);
-    const set = sunEvent(today, f.lat, f.lon, 90.833, false);
-    const dusk = sunEvent(today, f.lat, f.lon, 96, false);
+  const rows = spots.filter(s => s.lat != null).map((s) => {
+    const rise = sunEvent(today, s.lat, s.lon, 90.833, true);
+    const set = sunEvent(today, s.lat, s.lon, 90.833, false);
     const fmt = (d) => d ? fmtHm(d) : "--";
-    return `<tr><td style="text-align:left">${esc(f.name)}</td><td>${fmt(dawn)}</td><td>${fmt(rise)}</td><td>${fmt(set)}</td><td>${fmt(dusk)}</td></tr>`;
+    return `<tr><td style="text-align:left">${esc(s.name)}</td><td>${fmt(rise)}</td><td>${fmt(set)}</td></tr>`;
   });
   box.innerHTML = rows.length
-    ? `<table class="sun"><tr><th>地点</th><th>薄明始</th><th>日出</th><th>日入</th><th>薄明終</th></tr>${rows.join("")}</table>
-       <div class="muted" style="margin-top:6px">市民薄明(太陽高度-6°)。本日 ${today.toLocaleDateString("ja-JP")} の計算値です。</div>`
-    : `<div class="muted">緯度経度が設定された地点がありません</div>`;
+    ? `<table class="sun"><tr><th>地点</th><th>日出</th><th>日入</th></tr>${rows.join("")}</table>
+       <div class="muted" style="margin-top:6px">本日 ${today.toLocaleDateString("ja-JP")} の計算値です。</div>`
+    : `<div class="muted">位置情報の取得待ちです...</div>`;
 }
 
 /* ========================= 設定モーダル ========================= */
 
 function openSettings() {
   const rowsEl = $("favRows");
-  const draft = JSON.parse(JSON.stringify(favorites));
+  const draft = JSON.parse(JSON.stringify(userSpots));
   const render = () => {
     rowsEl.innerHTML = draft.map((f, i) => `
       <div class="fav-row" data-i="${i}">
@@ -1224,7 +1231,7 @@ function openSettings() {
         <input type="text" class="f-lat" value="${f.lat ?? ""}" placeholder="35.6" inputmode="decimal">
         <input type="text" class="f-lon" value="${f.lon ?? ""}" placeholder="139.8" inputmode="decimal">
         <button title="削除">✕</button>
-      </div>`).join("");
+      </div>`).join("") || `<div class="muted" style="margin-bottom:6px">参照地点はまだありません</div>`;
     rowsEl.querySelectorAll(".fav-row button").forEach((b) => {
       b.addEventListener("click", () => { pull(); draft.splice(+b.closest(".fav-row").dataset.i, 1); render(); });
     });
@@ -1239,6 +1246,14 @@ function openSettings() {
       draft[i].lon = isNaN(lon) ? null : lon;
     });
   };
+  // 現在位置の手動指定
+  $("locManualChk").checked = !!manualLoc;
+  $("locManualRow").style.display = manualLoc ? "flex" : "none";
+  $("locLat").value = manualLoc?.lat ?? "";
+  $("locLon").value = manualLoc?.lon ?? "";
+  $("locManualChk").onchange = () => {
+    $("locManualRow").style.display = $("locManualChk").checked ? "flex" : "none";
+  };
   // 空港リストからの追加プルダウン
   const pick = $("favAirportPick");
   pick.innerHTML = `<option value="">空港リストから追加...</option>` +
@@ -1246,16 +1261,23 @@ function openSettings() {
   pick.onchange = () => {
     if (!pick.value) return;
     pull();
-    draft.push({ name: STATIONS[pick.value].jp, icao: pick.value, lat: null, lon: null });
+    const c = stationCoords[pick.value];
+    draft.push({ name: STATIONS[pick.value].jp, icao: pick.value, lat: c?.lat ?? null, lon: c?.lon ?? null });
     pick.value = "";
     render();
   };
   $("favAddBtn").onclick = () => { pull(); draft.push({ name: "", icao: null, lat: null, lon: null }); render(); };
   $("settingsSave").onclick = () => {
     pull();
-    favorites = draft.filter(f => f.name || f.icao);
-    if (!favorites.length) favorites = JSON.parse(JSON.stringify(DEFAULT_FAVS));
-    saveFavorites();
+    userSpots = draft.filter(f => f.name !== "地点" || f.icao || f.lat != null);
+    saveJson(SPOT_KEY, userSpots);
+    if ($("locManualChk").checked) {
+      const lat = parseFloat($("locLat").value), lon = parseFloat($("locLon").value);
+      manualLoc = (!isNaN(lat) && !isNaN(lon)) ? { lat, lon } : null;
+    } else {
+      manualLoc = null;
+    }
+    saveJson(LOC_KEY, manualLoc);
     $("settingsModal").classList.remove("open");
     selectedSpot = 0;
     refreshAll();
@@ -1269,15 +1291,15 @@ $("settingsModal").addEventListener("click", (e) => { if (e.target.id === "setti
 
 /* ========================= METARタブ ========================= */
 
-$("mtabFav").addEventListener("click", () => {
-  metarTab = "fav";
-  $("mtabFav").classList.add("active"); $("mtabAll").classList.remove("active");
+$("mtabNear").addEventListener("click", () => {
+  metarTab = "near";
+  $("mtabNear").classList.add("active"); $("mtabAll").classList.remove("active");
   $("regionSelect").style.display = "none";
   renderMetar();
 });
 $("mtabAll").addEventListener("click", () => {
   metarTab = "all";
-  $("mtabAll").classList.add("active"); $("mtabFav").classList.remove("active");
+  $("mtabAll").classList.add("active"); $("mtabNear").classList.remove("active");
   $("regionSelect").style.display = "";
   renderMetar();
 });
@@ -1287,22 +1309,22 @@ $("regionSelect").addEventListener("change", renderMetar);
 
 async function refreshAll() {
   $("refreshBtn").disabled = true;
+  // 位置とMETAR(観測点座標の供給元)を先に並行取得 → 近隣空港を確定
+  const [, metarResult] = await Promise.allSettled([getLocation(), fetchMetarTaf()]);
+  if (metarResult.status === "rejected") {
+    $("metarBox").innerHTML = `<div class="err">METAR/TAF取得失敗: ${esc(metarResult.reason?.message || "不明")}</div>`;
+  }
+  buildSpots();
   renderSpotSelect();
+  if (metarResult.status === "fulfilled") renderMetar();
   renderSun();
-  // METAR(座標自動補完のため先行) → 座標依存のOpen-Meteo/警報
-  const metarP = fetchMetarTaf()
-    .then(() => { renderMetar(); renderSummary(); })
-    .catch((e) => { $("metarBox").innerHTML = `<div class="err">METAR/TAF取得失敗: ${esc(e.message)}</div>`; });
-  const chartsP = fetchCharts().catch(() => {});
-  const radarP = fetchRadarTimes().catch(() => {});
-  await metarP; // 座標補完を待つ
-  const omP = fetchOpenMeteo().then(() => {
-    renderSummary();
-    selectSpot(selectedSpot);
-  });
+  // 残りは並行
+  const omP = fetchOpenMeteo().then(() => selectSpot(selectedSpot));
   const warnP = fetchWarnings().catch((e) => {
     $("warningsBox").innerHTML = `<div class="err">警報取得失敗: ${esc(e.message)}。<a href="https://www.jma.go.jp/bosai/warning/" target="_blank" rel="noopener">気象庁の警報ページ</a>を確認してください。</div>`;
   });
+  const chartsP = fetchCharts().catch(() => {});
+  const radarP = fetchRadarTimes().catch(() => {});
   await Promise.allSettled([omP, warnP, chartsP, radarP]);
   $("lastUpdated").textContent = fmtJst(new Date()) + " JST";
   $("refreshBtn").disabled = false;
