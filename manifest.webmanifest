@@ -1,0 +1,16 @@
+{
+  "name": "ヘリ・ウェザーブリーフィング",
+  "short_name": "ヘリ気象",
+  "description": "ヘリコプターパイロット向け 低層風・山岳波・視程特化の気象ブリーフィング",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f1420",
+  "theme_color": "#0f1420",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

@@ -1,0 +1,1325 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0f1420">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<title>ヘリ・ウェザーブリーフィング</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  :root {
+    --bg: #0f1420;
+    --panel: #171f30;
+    --panel2: #1e2740;
+    --border: #2b3552;
+    --text: #e6ebf5;
+    --muted: #8a94ab;
+    --ok: #2ecc71;
+    --caution: #f1c40f;
+    --strong: #e67e22;
+    --bad: #e74c3c;
+    --unk: #6b7488;
+    --accent: #4fd1c5;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: linear-gradient(180deg, #0b0f18, #0f1420 200px);
+    color: var(--text);
+    font-family: -apple-system, "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  header {
+    position: sticky; top: 0; z-index: 1000;
+    background: rgba(15,20,32,0.94);
+    backdrop-filter: blur(6px);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 14px 8px;
+  }
+  .head-row { display: flex; align-items: center; gap: 10px; }
+  header h1 { margin: 0; font-size: 17px; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .head-btn {
+    background: var(--panel2); color: var(--text); border: 1px solid var(--border);
+    border-radius: 8px; padding: 6px 10px; font-size: 13px; cursor: pointer;
+  }
+  .head-sub { color: var(--muted); font-size: 11px; margin-top: 4px; }
+  nav.chips {
+    display: flex; gap: 6px; overflow-x: auto; margin-top: 8px; padding-bottom: 2px;
+    -webkit-overflow-scrolling: touch; scrollbar-width: none;
+  }
+  nav.chips::-webkit-scrollbar { display: none; }
+  nav.chips a {
+    flex: 0 0 auto; text-decoration: none; color: var(--text);
+    background: var(--panel2); border: 1px solid var(--border);
+    border-radius: 999px; padding: 5px 12px; font-size: 12px; white-space: nowrap;
+  }
+  main { padding: 12px 12px 60px; max-width: 900px; margin: 0 auto; }
+  section { margin-bottom: 22px; scroll-margin-top: 110px; }
+  section > h2 {
+    font-size: 15px; margin: 0 0 8px; display: flex; align-items: center; gap: 8px;
+  }
+  section > h2 .src { font-size: 10px; color: var(--muted); font-weight: 400; }
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    padding: 12px; margin-bottom: 10px;
+  }
+  .muted { color: var(--muted); font-size: 12px; }
+  .err {
+    background: #3a1c22; border: 1px solid #7a2e3a; border-radius: 8px;
+    color: #ffb4b4; font-size: 12px; padding: 8px 10px; margin: 6px 0;
+  }
+  a { color: var(--accent); }
+  button.primary {
+    background: var(--accent); color: #06201c; border: none; font-weight: 600;
+    padding: 8px 16px; border-radius: 8px; cursor: pointer; font-size: 13px;
+  }
+  button.secondary {
+    background: transparent; color: var(--text); border: 1px solid var(--border);
+    padding: 7px 14px; border-radius: 8px; cursor: pointer; font-size: 13px;
+  }
+
+  /* ① summary */
+  .spot-sum {
+    border-left: 4px solid var(--ok); cursor: pointer;
+  }
+  .spot-sum.caution { border-left-color: var(--caution); }
+  .spot-sum.strong { border-left-color: var(--strong); }
+  .spot-sum.unk { border-left-color: var(--unk); }
+  .spot-sum .sum-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .spot-sum .sum-name { font-weight: 700; font-size: 15px; }
+  .spot-sum .sum-icao { color: var(--muted); font-size: 11px; }
+  .chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .chip {
+    font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 999px;
+    background: rgba(241,196,15,0.16); color: #f6d96b; border: 1px solid rgba(241,196,15,0.45);
+  }
+  .chip.strong { background: rgba(230,126,34,0.18); color: #f4b183; border-color: rgba(230,126,34,0.55); }
+  .chip.ok { background: rgba(46,204,113,0.14); color: #7fe0a8; border-color: rgba(46,204,113,0.4); }
+  .sum-metar { font-family: Consolas, monospace; font-size: 11px; color: #c7d3ea; margin-top: 8px; word-break: break-all; }
+
+  /* ② warnings */
+  .warn-office { margin-bottom: 8px; }
+  .warn-office .office-name { font-weight: 700; font-size: 13px; margin-bottom: 4px; }
+  .warn-item { display: flex; gap: 8px; align-items: baseline; font-size: 12.5px; padding: 2px 0; }
+  .wbadge { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 4px; white-space: nowrap; }
+  .wbadge.emg { background: #7d3cff; color: #fff; }
+  .wbadge.warn { background: var(--bad); color: #fff; }
+  .wbadge.adv { background: var(--caution); color: #201c06; }
+
+  /* ③ metar */
+  .tabbar { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
+  .tabbar button {
+    background: var(--panel2); border: 1px solid var(--border); color: var(--text);
+    padding: 6px 14px; border-radius: 8px; font-size: 12.5px; cursor: pointer;
+  }
+  .tabbar button.active { background: var(--accent); color: #06201c; border-color: var(--accent); font-weight: 700; }
+  select, input[type="text"], input[type="number"] {
+    background: var(--panel2); border: 1px solid var(--border); color: var(--text);
+    padding: 7px 10px; border-radius: 8px; font-size: 13px;
+  }
+  .metar-row {
+    border-left: 4px solid var(--unk); background: var(--panel); border-radius: 10px;
+    border-top: 1px solid var(--border); border-right: 1px solid var(--border); border-bottom: 1px solid var(--border);
+    padding: 9px 12px; margin-bottom: 8px; cursor: pointer;
+  }
+  .metar-row.VMC { border-left-color: var(--ok); }
+  .metar-row.MVFR { border-left-color: var(--caution); }
+  .metar-row.IMC { border-left-color: var(--bad); }
+  .metar-row .mr-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .metar-row .mr-icao { font-weight: 700; }
+  .metar-row .mr-name { color: var(--muted); font-size: 11.5px; flex: 1; }
+  .badge { font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 999px; color: #06201c; }
+  .badge.VMC { background: var(--ok); }
+  .badge.MVFR { background: var(--caution); color: #201c06; }
+  .badge.IMC { background: var(--bad); color: #200606; }
+  .badge.UNK { background: var(--unk); color: #fff; }
+  .mr-facts { font-size: 11.5px; color: var(--muted); margin-top: 4px; }
+  .mr-facts b { color: var(--text); }
+  .raw {
+    background: #0c111d; border: 1px solid var(--border); border-radius: 8px; padding: 7px 9px;
+    font-family: Consolas, monospace; font-size: 11px; line-height: 1.5; color: #c7d3ea;
+    white-space: pre-wrap; word-break: break-word; margin-top: 6px;
+  }
+  .mr-detail { display: none; }
+  .metar-row.open .mr-detail { display: block; }
+  .section-label { font-size: 10.5px; color: var(--muted); margin-top: 8px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+  /* spot selector */
+  .spot-select {
+    position: sticky; top: 96px; z-index: 900;
+    display: flex; gap: 6px; overflow-x: auto; padding: 8px 0;
+    background: rgba(15,20,32,0.94); backdrop-filter: blur(6px);
+    scrollbar-width: none;
+  }
+  .spot-select::-webkit-scrollbar { display: none; }
+  .spot-select button {
+    flex: 0 0 auto; background: var(--panel2); border: 1px solid var(--border); color: var(--text);
+    border-radius: 999px; padding: 6px 14px; font-size: 12.5px; cursor: pointer; white-space: nowrap;
+  }
+  .spot-select button.active { background: var(--accent); color: #06201c; border-color: var(--accent); font-weight: 700; }
+
+  /* ④ LLW matrix */
+  .llw-wrap { overflow-x: auto; }
+  table.llw { border-collapse: collapse; width: 100%; font-size: 11.5px; min-width: 480px; }
+  table.llw th, table.llw td { border: 1px solid var(--border); padding: 4px 6px; text-align: center; white-space: nowrap; }
+  table.llw th { background: var(--panel2); font-weight: 600; font-size: 10.5px; color: var(--muted); }
+  table.llw td.lvl { background: var(--panel2); font-weight: 600; color: var(--text); text-align: right; font-size: 10.5px; }
+  .w0 { color: #7fe0a8; }
+  .w1 { color: #c9e07f; }
+  .w2 { color: #f6d96b; }
+  .w3 { color: #f4b183; font-weight: 700; }
+  .w4 { color: #ff8a8a; font-weight: 700; }
+  .arrow { display: inline-block; font-size: 12px; }
+  .shear-note { font-size: 12px; margin-top: 8px; }
+
+  /* ⑥ vis table */
+  table.vis { border-collapse: collapse; width: 100%; font-size: 11.5px; }
+  table.vis th, table.vis td { border: 1px solid var(--border); padding: 4px 5px; text-align: center; }
+  table.vis th { background: var(--panel2); font-size: 10.5px; color: var(--muted); }
+  td.v-bad { background: rgba(231,76,60,0.22); color: #ff9c9c; font-weight: 700; }
+  td.v-cau { background: rgba(241,196,15,0.14); color: #f6d96b; }
+
+  /* ⑦ radar */
+  #radarMap { height: 420px; border-radius: 12px; border: 1px solid var(--border); }
+  .radar-ctl { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+  .radar-ctl input[type="range"] { flex: 1; }
+  #radarTime { font-size: 12.5px; min-width: 110px; text-align: right; }
+
+  /* ⑧ charts */
+  .chart-img { width: 100%; border-radius: 8px; background: #fff; display: block; }
+  .windy-box { position: relative; width: 100%; aspect-ratio: 4/3; max-height: 480px; }
+  .windy-box iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; border-radius: 10px; }
+
+  /* ⑨ sun */
+  table.sun { border-collapse: collapse; width: 100%; font-size: 12px; }
+  table.sun th, table.sun td { border: 1px solid var(--border); padding: 5px 6px; text-align: center; }
+  table.sun th { background: var(--panel2); color: var(--muted); font-size: 11px; }
+
+  /* settings modal */
+  #settingsModal {
+    display: none; position: fixed; inset: 0; z-index: 2000;
+    background: rgba(0,0,0,0.6); padding: 20px 12px; overflow-y: auto;
+  }
+  #settingsModal.open { display: block; }
+  .modal-body {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+    max-width: 560px; margin: 0 auto; padding: 16px;
+  }
+  .fav-row { display: grid; grid-template-columns: 1fr 64px 76px 76px 34px; gap: 6px; margin-bottom: 6px; }
+  .fav-row input { width: 100%; padding: 6px 8px; font-size: 12px; }
+  .fav-row button { background: transparent; border: 1px solid var(--border); color: #ff9c9c; border-radius: 8px; cursor: pointer; }
+  .fav-head { display: grid; grid-template-columns: 1fr 64px 76px 76px 34px; gap: 6px; font-size: 10.5px; color: var(--muted); margin-bottom: 4px; }
+  .modal-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  footer { text-align: center; color: var(--muted); font-size: 11px; padding: 18px 14px 30px; line-height: 1.7; max-width: 900px; margin: 0 auto; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="head-row">
+    <h1>🚁 ヘリ・ウェザーブリーフィング</h1>
+    <button class="head-btn" id="refreshBtn" title="全データ再取得">🔄</button>
+    <button class="head-btn" id="settingsBtn" title="地点設定">⚙️</button>
+  </div>
+  <div class="head-sub">最終更新: <span id="lastUpdated">未取得</span> · 10分ごとに自動更新</div>
+  <nav class="chips">
+    <a href="#sec-summary">① 判定</a>
+    <a href="#sec-warnings">② 警報</a>
+    <a href="#sec-metar">③ METAR/TAF</a>
+    <a href="#sec-llw">④ 低層風</a>
+    <a href="#sec-mtw">⑤ 山岳波</a>
+    <a href="#sec-vis">⑥ 視程</a>
+    <a href="#sec-radar">⑦ レーダー</a>
+    <a href="#sec-charts">⑧ 天気図</a>
+    <a href="#sec-sun">⑨ 日出没</a>
+  </nav>
+</header>
+
+<main>
+
+  <section id="sec-summary">
+    <h2>① 総合判定 <span class="src">悪天予想がある項目のみCAUTION表示(GO/NO-GO判定はしません)</span></h2>
+    <div id="summaryList"><div class="muted">データ取得中...</div></div>
+  </section>
+
+  <section id="sec-warnings">
+    <h2>② 警報・注意報 <span class="src">気象庁</span></h2>
+    <div id="warningsBox"><div class="muted">取得中...</div></div>
+  </section>
+
+  <section id="sec-metar">
+    <h2>③ METAR / TAF <span class="src">NOAA AWC</span></h2>
+    <div class="tabbar">
+      <button id="mtabFav" class="active">お気に入り</button>
+      <button id="mtabAll">全国</button>
+      <select id="regionSelect" style="display:none">
+        <option value="all">全エリア</option>
+        <option>北海道</option><option>東北</option><option>関東</option>
+        <option>中部</option><option>関西</option><option>中国</option>
+        <option>四国</option><option>九州</option><option>沖縄</option>
+      </select>
+    </div>
+    <div id="metarBox"><div class="muted">取得中...</div></div>
+    <div class="muted" style="margin-top:6px">※ 自衛隊基地は2011年10月以降METAR/TAFの国際配信を停止しているため原則表示されません(データが流れた時のみ表示)。タップで電文を展開。</div>
+  </section>
+
+  <div class="spot-select" id="spotSelect"></div>
+
+  <section id="sec-llw">
+    <h2>④ 低層風・鉛直シアー <span class="src">Open-Meteo数値予報(地点直上のプロファイル)</span></h2>
+    <div class="card">
+      <div id="llwBox"><div class="muted">取得中...</div></div>
+      <div id="shearBox" class="shear-note"></div>
+      <div class="muted" style="margin-top:6px">高度は目安(下段4つは地上高AGL、hPa面は海抜高度AMSL換算)。色: <span class="w0">〜10kt</span> / <span class="w1">〜15kt</span> / <span class="w2">〜20kt</span> / <span class="w3">〜25kt</span> / <span class="w4">25kt〜</span></div>
+    </div>
+  </section>
+
+  <section id="sec-mtw">
+    <h2>⑤ 山岳波・上空風 <span class="src">850/700hPa風 + Windy</span></h2>
+    <div class="card">
+      <div id="mtwBox"><div class="muted">取得中...</div></div>
+    </div>
+    <div class="card">
+      <div class="tabbar" id="windyLevels">
+        <button data-level="surface" class="active">地上</button>
+        <button data-level="950h">950hPa(≒1,600ft)</button>
+        <button data-level="925h">925hPa(≒2,500ft)</button>
+        <button data-level="850h">850hPa(≒4,800ft)</button>
+        <button data-level="700h">700hPa(≒9,900ft)</button>
+      </div>
+      <div class="tabbar" id="windyOverlays">
+        <button data-overlay="wind" class="active">風</button>
+        <button data-overlay="gust">突風</button>
+        <button data-overlay="visibility">視程</button>
+        <button data-overlay="lclouds">下層雲</button>
+      </div>
+      <div id="windyWrap">
+        <button class="primary" id="windyLoadBtn">🌀 Windy地図を読み込む(通信量に注意)</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="sec-vis">
+    <h2>⑥ 視程・下層雲・降水(24時間) <span class="src">Open-Meteo数値予報</span></h2>
+    <div class="card">
+      <div id="visBox"><div class="muted">取得中...</div></div>
+      <div class="muted" style="margin-top:6px">視程: 黄=5km未満 / 赤=1.5km未満。雲底の実況はMETAR(③)を確認。</div>
+    </div>
+  </section>
+
+  <section id="sec-radar">
+    <h2>⑦ 雨雲レーダー <span class="src">気象庁 高解像度降水ナウキャスト</span></h2>
+    <div id="radarMap"></div>
+    <div class="radar-ctl">
+      <input type="range" id="radarSlider" min="0" max="0" value="0" step="1">
+      <span id="radarTime">--:--</span>
+    </div>
+  </section>
+
+  <section id="sec-charts">
+    <h2>⑧ 天気図・悪天予想図 <span class="src">気象庁</span></h2>
+    <div class="card">
+      <div class="tabbar" id="wmTabs"></div>
+      <div id="wmBox"><div class="muted">取得中...</div></div>
+    </div>
+    <div class="card">
+      <div style="font-weight:700; font-size:13px; margin-bottom:6px">国内悪天予想図(FBJP)</div>
+      <img id="fbjpImg" class="chart-img" alt="国内悪天予想図">
+      <div class="muted" style="margin-top:6px">
+        関連リンク:
+        <a href="https://www.data.jma.go.jp/airinfo/data/awfo_fbjp.html" target="_blank" rel="noopener">国内悪天予想図</a> ·
+        <a href="https://www.data.jma.go.jp/airinfo/awfo_fbjp112/awfo_fbjp112.html" target="_blank" rel="noopener">悪天12時間予想図</a> ·
+        <a href="https://www.data.jma.go.jp/airinfo/data/awfo_low-level_sigwx.html" target="_blank" rel="noopener">下層悪天予想図</a> ·
+        <a href="https://www.data.jma.go.jp/airinfo/data/awfo_low-level_detailed-sigwx.html" target="_blank" rel="noopener">下層悪天予想図(詳細版)</a>
+      </div>
+    </div>
+  </section>
+
+  <section id="sec-sun">
+    <h2>⑨ 日出没・市民薄明 <span class="src">計算値(JST)</span></h2>
+    <div class="card"><div id="sunBox"></div></div>
+  </section>
+
+</main>
+
+<div id="settingsModal">
+  <div class="modal-body">
+    <h3 style="margin:0 0 10px; font-size:15px">⚙️ お気に入り地点の編集</h3>
+    <div class="muted" style="margin-bottom:10px">
+      ICAOを入れると METAR/TAF を取得し、緯度経度が空なら観測データから自動補完します。
+      場外・ヘリポート・基地など METAR の無い地点は名前と緯度経度だけでOK(数値予報で全項目表示されます)。
+    </div>
+    <div class="fav-head"><span>名称</span><span>ICAO</span><span>緯度</span><span>経度</span><span></span></div>
+    <div id="favRows"></div>
+    <div class="modal-actions">
+      <button class="secondary" id="favAddBtn">＋ 地点を追加</button>
+      <select id="favAirportPick"><option value="">空港リストから追加...</option></select>
+    </div>
+    <div class="modal-actions" style="justify-content:flex-end">
+      <button class="secondary" id="settingsCancel">キャンセル</button>
+      <button class="primary" id="settingsSave">保存して再取得</button>
+    </div>
+  </div>
+</div>
+
+<footer>
+  データ提供: <a href="https://aviationweather.gov/data/api" target="_blank" rel="noopener">NOAA AWC</a> ·
+  <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> ·
+  <a href="https://www.jma.go.jp/" target="_blank" rel="noopener">気象庁</a> ·
+  <a href="https://www.windy.com/" target="_blank" rel="noopener">Windy.com</a> ·
+  地図タイル: 国土地理院<br>
+  本サイトは飛行前の概況把握を補助する参考情報です。数値予報に基づく自動判定であり、実況と異なる場合があります。
+  正式な運航判断は所定の飛行前ブリーフィング・気象庁の正規資料・NOTAM等に基づいて行ってください。
+</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(() => {
+"use strict";
+
+/* ========================= 定数 ========================= */
+
+// CAUTION閾値(GO/NO-GO判定はせず、超過項目のみ注意チップを表示)
+const TH = {
+  WIND_KT: 15,        // 地上風
+  WIND_STRONG: 25,    // 地上風(強)
+  GUST_KT: 25,        // 突風
+  GUST_DIFF: 10,      // 突風差
+  VIS_M: 5000,        // 視程注意
+  VIS_BAD: 1500,      // 視程(強)
+  SHEAR_KT: 20,       // 鉛直シアー: 3,300ft以下の2高度間の風ベクトル差(kt)
+  MTW_850_KT: 25,     // 山岳波注意(850hPa風)
+  MTW_850_STRONG: 35, // 山岳波(強)
+  CAPE: 1000,         // 雷
+  LOWCLOUD_PCT: 80,   // 下層雲
+  PRECIP_MM: 1,       // 降水
+  ICING_FZL_M: 1000,  // 着氷: 凍結高度がこの高さ未満で降水あり
+  LOOKAHEAD_H: 12,    // 判定対象時間
+};
+
+// 前作METAR/TAFダッシュボードで配信確認済みの日本の全地点(bbox不可のためids明示指定)
+const STATIONS = {
+  RJCB:{region:"北海道",jp:"帯広空港"},RJCC:{region:"北海道",jp:"新千歳空港"},RJCH:{region:"北海道",jp:"函館空港"},
+  RJCK:{region:"北海道",jp:"釧路空港"},RJCM:{region:"北海道",jp:"女満別空港"},RJCN:{region:"北海道",jp:"中標津空港"},
+  RJCO:{region:"北海道",jp:"札幌丘珠空港",mil:"共用"},RJCW:{region:"北海道",jp:"稚内空港"},RJEB:{region:"北海道",jp:"オホーツク紋別空港"},
+  RJEC:{region:"北海道",jp:"旭川空港"},
+  RJSA:{region:"東北",jp:"青森空港"},RJSC:{region:"東北",jp:"山形空港"},RJSF:{region:"東北",jp:"福島空港"},
+  RJSI:{region:"東北",jp:"いわて花巻空港"},RJSK:{region:"東北",jp:"秋田空港"},RJSM:{region:"東北",jp:"三沢基地(三沢空港)",mil:"共用"},
+  RJSR:{region:"東北",jp:"大館能代空港"},RJSS:{region:"東北",jp:"仙台空港"},RJSY:{region:"東北",jp:"庄内空港"},
+  RJAA:{region:"関東",jp:"成田国際空港"},RJTT:{region:"関東",jp:"東京国際空港(羽田)"},RJTO:{region:"関東",jp:"大島空港"},
+  RJAH:{region:"関東",jp:"茨城空港(百里基地)",mil:"共用"},RJTF:{region:"関東",jp:"調布飛行場"},RJTY:{region:"関東",jp:"横田基地",mil:"米軍"},
+  RJTI:{region:"関東",jp:"東京ヘリポート"},
+  RJAF:{region:"中部",jp:"松本空港"},RJGG:{region:"中部",jp:"中部国際空港(セントレア)"},RJNK:{region:"中部",jp:"小松空港(小松基地)",mil:"共用"},
+  RJNS:{region:"中部",jp:"静岡空港"},RJNT:{region:"中部",jp:"富山空港"},RJNW:{region:"中部",jp:"能登空港"},RJSN:{region:"中部",jp:"新潟空港"},
+  RJBB:{region:"関西",jp:"関西国際空港"},RJBD:{region:"関西",jp:"南紀白浜空港"},RJBE:{region:"関西",jp:"神戸空港"},
+  RJBT:{region:"関西",jp:"但馬空港"},RJOO:{region:"関西",jp:"大阪国際空港(伊丹)"},RJOY:{region:"関西",jp:"八尾空港"},
+  RJDC:{region:"中国",jp:"山口宇部空港"},RJOA:{region:"中国",jp:"広島空港"},RJOB:{region:"中国",jp:"岡山空港"},
+  RJOC:{region:"中国",jp:"出雲空港"},RJOH:{region:"中国",jp:"米子空港(美保基地)",mil:"共用"},RJOI:{region:"中国",jp:"岩国基地(岩国空港)",mil:"共用"},
+  RJOR:{region:"中国",jp:"鳥取空港"},RJOW:{region:"中国",jp:"萩・石見空港"},
+  RJOK:{region:"四国",jp:"高知空港"},RJOM:{region:"四国",jp:"松山空港"},RJOS:{region:"四国",jp:"徳島空港(徳島基地)",mil:"共用"},RJOT:{region:"四国",jp:"高松空港"},
+  RJDT:{region:"九州",jp:"対馬空港"},RJFE:{region:"九州",jp:"福江空港"},RJFF:{region:"九州",jp:"福岡空港"},
+  RJFG:{region:"九州",jp:"種子島空港"},RJFK:{region:"九州",jp:"鹿児島空港"},RJFM:{region:"九州",jp:"宮崎空港"},
+  RJFO:{region:"九州",jp:"大分空港"},RJFR:{region:"九州",jp:"北九州空港"},RJFS:{region:"九州",jp:"佐賀空港"},
+  RJFT:{region:"九州",jp:"熊本空港"},RJFU:{region:"九州",jp:"長崎空港"},RJKA:{region:"九州",jp:"奄美空港"},
+  RJKB:{region:"九州",jp:"沖永良部空港"},RJKI:{region:"九州",jp:"喜界空港"},
+  ROAH:{region:"沖縄",jp:"那覇空港"},RODN:{region:"沖縄",jp:"嘉手納基地",mil:"米軍"},ROIG:{region:"沖縄",jp:"新石垣空港"},
+  ROMD:{region:"沖縄",jp:"南大東空港"},ROMY:{region:"沖縄",jp:"宮古空港"},RORK:{region:"沖縄",jp:"北大東空港"},
+  RORS:{region:"沖縄",jp:"下地島空港"},RORT:{region:"沖縄",jp:"多良間空港"},RORY:{region:"沖縄",jp:"与論空港"},
+  ROTM:{region:"沖縄",jp:"普天間基地",mil:"米軍"},ROYN:{region:"沖縄",jp:"与那国空港"},
+  // 自衛隊(配信停止中・機会主義的リクエスト)
+  RJCJ:{region:"北海道",jp:"千歳基地",mil:"自衛隊"},RJSH:{region:"東北",jp:"八戸航空基地",mil:"自衛隊"},
+  RJST:{region:"東北",jp:"松島基地",mil:"自衛隊"},RJSU:{region:"東北",jp:"霞目駐屯地",mil:"自衛隊"},
+  RJTA:{region:"関東",jp:"厚木航空基地",mil:"自衛隊"},RJTJ:{region:"関東",jp:"入間基地",mil:"自衛隊"},
+  RJTK:{region:"関東",jp:"木更津駐屯地",mil:"自衛隊"},RJTL:{region:"関東",jp:"下総航空基地",mil:"自衛隊"},
+  RJTU:{region:"関東",jp:"宇都宮駐屯地",mil:"自衛隊"},RJTE:{region:"関東",jp:"館山航空基地",mil:"自衛隊"},
+  RJNG:{region:"中部",jp:"岐阜基地",mil:"自衛隊"},RJNH:{region:"中部",jp:"浜松基地",mil:"自衛隊"},
+  RJNY:{region:"中部",jp:"静浜基地",mil:"自衛隊"},RJOF:{region:"中国",jp:"防府北基地",mil:"自衛隊"},
+  RJDM:{region:"九州",jp:"目達原駐屯地",mil:"自衛隊"},RJFA:{region:"九州",jp:"芦屋基地",mil:"自衛隊"},
+  RJFN:{region:"九州",jp:"新田原基地",mil:"自衛隊"},RJFY:{region:"九州",jp:"鹿屋航空基地",mil:"自衛隊"},
+  RJFZ:{region:"九州",jp:"築城基地",mil:"自衛隊"},
+};
+
+// 気象庁 警報発表官署(予報区)コードと代表点(最寄り判定用)
+const JMA_OFFICES = [
+  ["011000","宗谷地方",45.42,141.68],["012000","上川・留萌地方",43.77,142.37],["013000","網走・北見・紋別地方",44.02,144.27],
+  ["014030","十勝地方",42.92,143.21],["014100","釧路・根室地方",42.98,144.38],["015000","胆振・日高地方",42.32,140.97],
+  ["016000","石狩・空知・後志地方",43.06,141.35],["017000","渡島・檜山地方",41.77,140.73],
+  ["020000","青森県",40.82,140.74],["030000","岩手県",39.70,141.15],["040000","宮城県",38.27,140.87],
+  ["050000","秋田県",39.72,140.10],["060000","山形県",38.26,140.35],["070000","福島県",37.75,140.47],
+  ["080000","茨城県",36.34,140.45],["090000","栃木県",36.55,139.88],["100000","群馬県",36.39,139.06],
+  ["110000","埼玉県",35.86,139.65],["120000","千葉県",35.60,140.12],["130000","東京都",35.69,139.69],["140000","神奈川県",35.44,139.64],
+  ["150000","新潟県",37.90,139.02],["160000","富山県",36.70,137.21],["170000","石川県",36.59,136.63],["180000","福井県",36.07,136.22],
+  ["190000","山梨県",35.66,138.57],["200000","長野県",36.65,138.18],["210000","岐阜県",35.39,136.72],
+  ["220000","静岡県",34.98,138.38],["230000","愛知県",35.18,136.91],["240000","三重県",34.73,136.51],
+  ["250000","滋賀県",35.00,135.87],["260000","京都府",35.02,135.76],["270000","大阪府",34.69,135.52],
+  ["280000","兵庫県",34.69,135.18],["290000","奈良県",34.69,135.83],["300000","和歌山県",34.23,135.17],
+  ["310000","鳥取県",35.50,134.24],["320000","島根県",35.47,133.05],["330000","岡山県",34.66,133.93],
+  ["340000","広島県",34.40,132.46],["350000","山口県",34.19,131.47],
+  ["360000","徳島県",34.07,134.56],["370000","香川県",34.34,134.04],["380000","愛媛県",33.84,132.77],["390000","高知県",33.56,133.53],
+  ["400000","福岡県",33.61,130.42],["410000","佐賀県",33.25,130.30],["420000","長崎県",32.74,129.87],
+  ["430000","熊本県",32.79,130.74],["440000","大分県",33.24,131.61],["450000","宮崎県",31.91,131.42],
+  ["460100","鹿児島県(奄美除く)",31.56,130.56],["460040","奄美地方",28.38,129.49],
+  ["471000","沖縄本島地方",26.21,127.68],["472000","大東島地方",25.83,131.23],["473000","宮古島地方",24.79,125.28],["474000","八重山地方",24.34,124.16],
+];
+
+// 気象庁 警報・注意報コード
+const WARN_CODES = {
+  "32":["暴風雪特別警報","emg"],"33":["大雨特別警報","emg"],"35":["暴風特別警報","emg"],
+  "36":["大雪特別警報","emg"],"37":["波浪特別警報","emg"],"38":["高潮特別警報","emg"],
+  "02":["暴風雪警報","warn"],"03":["大雨警報","warn"],"04":["洪水警報","warn"],"05":["暴風警報","warn"],
+  "06":["大雪警報","warn"],"07":["波浪警報","warn"],"08":["高潮警報","warn"],
+  "10":["大雨注意報","adv"],"12":["大雪注意報","adv"],"13":["風雪注意報","adv"],"14":["雷注意報","adv"],
+  "15":["強風注意報","adv"],"16":["波浪注意報","adv"],"17":["融雪注意報","adv"],"18":["洪水注意報","adv"],
+  "19":["高潮注意報","adv"],"20":["濃霧注意報","adv"],"21":["乾燥注意報","adv"],"22":["なだれ注意報","adv"],
+  "23":["低温注意報","adv"],"24":["霜注意報","adv"],"25":["着氷注意報","adv"],"26":["着雪注意報","adv"],
+};
+
+// Open-Meteoで取得する風のレベル定義 [キー, 表示名, 名目高度ft, AGLかどうか]
+const WIND_LEVELS = [
+  ["10m",  "地上(10m)",   33,   true],
+  ["80m",  "260ft AGL",   260,  true],
+  ["120m", "390ft AGL",   390,  true],
+  ["180m", "590ft AGL",   590,  true],
+  ["950hPa","≒1,600ft",  1600, false],
+  ["925hPa","≒2,500ft",  2500, false],
+  ["900hPa","≒3,200ft",  3200, false],
+  ["850hPa","≒4,800ft",  4800, false],
+  ["700hPa","≒9,900ft",  9900, false],
+];
+
+const DEFAULT_FAVS = [
+  { name:"東京ヘリポート", icao:"RJTI", lat:35.64, lon:139.84 },
+  { name:"羽田", icao:"RJTT", lat:35.55, lon:139.78 },
+  { name:"松本", icao:"RJAF", lat:36.17, lon:137.92 },
+];
+
+const FAV_KEY = "hwbFavorites_v1";
+const AREA_KEY = "hwbAreaJson_v1";
+const REFRESH_MS = 10 * 60 * 1000;
+
+// NOAA API用CORSプロキシ(前作で安定確認済みの順序)。気象庁bosai/Open-Meteoは直接CORS可。
+const PROXIES = [
+  (u) => `https://corsproxy.io/?url=${encodeURIComponent(u)}`,
+  (u) => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`,
+  (u) => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(u)}`,
+];
+
+/* ========================= ユーティリティ ========================= */
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+async function fetchWithTimeout(url, ms = 12000, asJson = true) {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), ms);
+  try {
+    const res = await fetch(url, { cache: "no-store", signal: ctl.signal });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return asJson ? await res.json() : await res.text();
+  } catch (e) {
+    throw (e.name === "AbortError") ? new Error("タイムアウト") : e;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function fetchViaProxy(url) {
+  const errors = [];
+  for (const wrap of PROXIES) {
+    try { return await fetchWithTimeout(wrap(url)); }
+    catch (e) { errors.push(e.message); }
+  }
+  throw new Error(`全プロキシ失敗: ${errors.join(" / ")}`);
+}
+
+function fmtJst(d) {
+  return d.toLocaleString("ja-JP", { timeZone:"Asia/Tokyo", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit" });
+}
+function fmtHm(d) {
+  return d.toLocaleTimeString("ja-JP", { timeZone:"Asia/Tokyo", hour:"2-digit", minute:"2-digit" });
+}
+
+// 風向(FROM)から吹いていく方向の矢印
+const ARROWS = ["↑","↗","→","↘","↓","↙","←","↖"];
+function windArrow(dirFrom) {
+  if (dirFrom == null || isNaN(dirFrom)) return "";
+  const idx = Math.round(((dirFrom + 180) % 360) / 45) % 8;
+  return `<span class="arrow" title="${Math.round(dirFrom)}°から">${ARROWS[idx]}</span>`;
+}
+function windClass(kt) {
+  if (kt == null || isNaN(kt)) return "";
+  if (kt < 10) return "w0";
+  if (kt < 15) return "w1";
+  if (kt < 20) return "w2";
+  if (kt < 25) return "w3";
+  return "w4";
+}
+// 風向風速→ベクトル差の大きさ(kt)
+function windVecDiff(s1, d1, s2, d2) {
+  const r = Math.PI / 180;
+  const u1 = -s1 * Math.sin(d1 * r), v1 = -s1 * Math.cos(d1 * r);
+  const u2 = -s2 * Math.sin(d2 * r), v2 = -s2 * Math.cos(d2 * r);
+  return Math.hypot(u2 - u1, v2 - v1);
+}
+function dirName(deg) {
+  if (deg == null || isNaN(deg)) return "-";
+  const names = ["北","北東","東","南東","南","南西","西","北西"];
+  return names[Math.round(deg / 45) % 8];
+}
+
+/* ========================= 状態 ========================= */
+
+let favorites = loadFavorites();
+let selectedSpot = 0;
+const data = {
+  metar: new Map(),   // icao -> {metar, taf}
+  om: new Map(),      // fav index -> open-meteo json
+  omErr: new Map(),
+  warnings: new Map(),// office code -> json
+  areaJson: null,
+};
+
+function loadFavorites() {
+  try {
+    const raw = localStorage.getItem(FAV_KEY);
+    if (raw) {
+      const arr = JSON.parse(raw);
+      if (Array.isArray(arr) && arr.length) return arr;
+    }
+  } catch (e) { /* ignore */ }
+  return JSON.parse(JSON.stringify(DEFAULT_FAVS));
+}
+function saveFavorites() {
+  try { localStorage.setItem(FAV_KEY, JSON.stringify(favorites)); } catch (e) { /* ignore */ }
+}
+
+/* ========================= METAR/TAF ========================= */
+
+function normalizeCat(fltCat) {
+  if (fltCat === "VFR") return "VMC";
+  if (fltCat === "MVFR") return "MVFR";
+  if (fltCat === "IFR" || fltCat === "LIFR") return "IMC";
+  return "UNK";
+}
+
+function allIds() {
+  const set = new Set(Object.keys(STATIONS));
+  for (const f of favorites) if (f.icao) set.add(f.icao.toUpperCase());
+  return Array.from(set);
+}
+
+async function fetchMetarTaf() {
+  const ids = allIds();
+  const base = (kind, list) => `https://aviationweather.gov/api/data/${kind}?ids=${list}&format=json`;
+  const fetchKind = async (kind) => {
+    try {
+      return await fetchViaProxy(base(kind, ids.join(",")));
+    } catch (eFull) {
+      // 一括で失敗したら15地点ずつ分割再試行(allorigins対策・前作で実証済み)
+      const chunks = [];
+      for (let i = 0; i < ids.length; i += 15) chunks.push(ids.slice(i, i + 15).join(","));
+      const results = await Promise.allSettled(chunks.map((c) => fetchViaProxy(base(kind, c))));
+      const ok = results.filter((r) => r.status === "fulfilled").flatMap((r) => r.value);
+      if (!ok.length) throw eFull;
+      return ok;
+    }
+  };
+  const [metars, tafs] = await Promise.all([fetchKind("metar"), fetchKind("taf")]);
+  for (const m of metars) {
+    const rec = data.metar.get(m.icaoId) || {};
+    rec.metar = m;
+    data.metar.set(m.icaoId, rec);
+  }
+  for (const t of tafs) {
+    const rec = data.metar.get(t.icaoId) || {};
+    rec.taf = t;
+    data.metar.set(t.icaoId, rec);
+  }
+  // ICAO指定のお気に入りに緯度経度が無ければMETARの観測点座標で自動補完
+  let favUpdated = false;
+  for (const f of favorites) {
+    if (f.icao && (f.lat == null || f.lon == null)) {
+      const m = data.metar.get(f.icao.toUpperCase())?.metar;
+      if (m && m.lat != null) { f.lat = m.lat; f.lon = m.lon; favUpdated = true; }
+    }
+  }
+  if (favUpdated) saveFavorites();
+}
+
+let metarTab = "fav";
+function renderMetar() {
+  const box = $("metarBox");
+  const rows = [];
+  if (metarTab === "fav") {
+    for (const f of favorites) {
+      const icao = (f.icao || "").toUpperCase();
+      const rec = icao ? data.metar.get(icao) : null;
+      rows.push(metarRowHtml(icao || "—", f.name, rec, STATIONS[icao]?.mil));
+    }
+  } else {
+    const region = $("regionSelect").value;
+    const list = [];
+    for (const [icao, st] of Object.entries(STATIONS)) {
+      if (region !== "all" && st.region !== region) continue;
+      const rec = data.metar.get(icao);
+      if (!rec && st.mil === "自衛隊") continue; // 配信なしの自衛隊基地は非表示
+      list.push([icao, st, rec]);
+    }
+    const sev = { IMC:0, MVFR:1, VMC:2, UNK:3 };
+    list.sort((a, b) => {
+      const sa = sev[normalizeCat(a[2]?.metar?.fltCat)], sb = sev[normalizeCat(b[2]?.metar?.fltCat)];
+      return sa !== sb ? sa - sb : a[0].localeCompare(b[0]);
+    });
+    for (const [icao, st, rec] of list) rows.push(metarRowHtml(icao, st.jp, rec, st.mil));
+  }
+  box.innerHTML = rows.join("") || `<div class="muted">表示する地点がありません</div>`;
+  box.querySelectorAll(".metar-row").forEach((el) => {
+    el.addEventListener("click", () => el.classList.toggle("open"));
+  });
+}
+
+function metarRowHtml(icao, name, rec, mil) {
+  const m = rec?.metar, t = rec?.taf;
+  const cat = normalizeCat(m?.fltCat);
+  const milBadge = mil ? ` <span class="badge" style="background:#8a6d3b;color:#fff">${mil}</span>` : "";
+  const facts = m
+    ? `風 <b>${m.wdir ?? "-"}°/${m.wspd ?? "-"}kt${m.wgst ? "G" + m.wgst : ""}</b> · 視程 <b>${m.visib ?? "-"}SM</b> · 雲 <b>${esc(cloudsToText(m.clouds))}</b> · QNH <b>${m.altim ? Math.round(m.altim) : "-"}</b>`
+    : `<span class="muted">METAR未配信</span>`;
+  const detail = `
+    ${m ? `<div class="section-label">METAR ${esc(fmtIso(m.reportTime))}</div><div class="raw">${esc(m.rawOb)}</div>` : ""}
+    ${t ? `<div class="section-label">TAF</div><div class="raw">${esc(t.rawTAF)}</div>` : `<div class="section-label">TAF</div><div class="raw" style="color:var(--muted)">発表なし/未取得</div>`}
+  `;
+  return `
+    <div class="metar-row ${cat}">
+      <div class="mr-head">
+        <span class="mr-icao">${esc(icao)}</span>
+        <span class="mr-name">${esc(name)}</span>
+        <span class="badge ${cat}">${cat}</span>${milBadge}
+      </div>
+      <div class="mr-facts">${facts}</div>
+      <div class="mr-detail">${detail}</div>
+    </div>`;
+}
+
+function cloudsToText(clouds) {
+  if (!clouds || !clouds.length) return "情報なし";
+  return clouds.filter(c => c.cover && c.cover !== "SKC" && c.cover !== "CLR")
+    .map(c => `${c.cover}${c.base != null ? c.base : ""}`).join(",") || "快晴";
+}
+function fmtIso(iso) {
+  if (!iso) return "";
+  try { return fmtJst(new Date(iso)) + " JST"; } catch { return iso; }
+}
+
+/* ========================= Open-Meteo ========================= */
+
+function omUrl(lat, lon) {
+  const winds = WIND_LEVELS.map(([k]) => `wind_speed_${k},wind_direction_${k}`).join(",");
+  const vars = `temperature_2m,precipitation,visibility,cloud_cover_low,cape,freezing_level_height,wind_gusts_10m,${winds}`;
+  return `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=${vars}&wind_speed_unit=kn&timezone=Asia%2FTokyo&forecast_days=2`;
+}
+
+async function fetchOpenMeteo() {
+  await Promise.all(favorites.map(async (f, i) => {
+    if (f.lat == null || f.lon == null) {
+      data.omErr.set(i, "緯度経度が未設定(METAR取得後に自動補完されます)");
+      return;
+    }
+    try {
+      data.om.set(i, await fetchWithTimeout(omUrl(f.lat, f.lon), 15000));
+      data.omErr.delete(i);
+    } catch (e) {
+      data.omErr.set(i, e.message);
+    }
+  }));
+}
+
+// 現在時刻に対応するhourly配列のインデックス
+function omNowIdx(om) {
+  const times = om?.hourly?.time || [];
+  const now = Date.now();
+  for (let i = 0; i < times.length; i++) {
+    if (new Date(times[i]).getTime() >= now - 3600e3) return i;
+  }
+  return 0;
+}
+
+// 指定時間範囲のシアー最大値 [ベクトル差kt, 下層レベル名, 上層レベル名]
+// LLWSの一般的な目安に合わせ、3,300ft以下の2高度間の風ベクトル差(絶対値)で評価する。
+// 接地境界層の摩擦勾配を過大評価しないよう、500ft以上離れた高度ペアのみ対象。
+function maxShear(om, i0, i1) {
+  const h = om.hourly;
+  let best = [0, "", ""];
+  for (let i = i0; i <= i1; i++) {
+    for (let a = 0; a < WIND_LEVELS.length - 1; a++) {
+      const [k1,,ft1] = WIND_LEVELS[a];
+      if (ft1 > 3300) break;
+      for (let b = a + 1; b < WIND_LEVELS.length; b++) {
+        const [k2,,ft2] = WIND_LEVELS[b];
+        if (ft2 > 3300) break;
+        if (ft2 - ft1 < 500) continue;
+        const s1 = h[`wind_speed_${k1}`]?.[i], d1 = h[`wind_direction_${k1}`]?.[i];
+        const s2 = h[`wind_speed_${k2}`]?.[i], d2 = h[`wind_direction_${k2}`]?.[i];
+        if ([s1,d1,s2,d2].some(v => v == null)) continue;
+        const diff = windVecDiff(s1, d1, s2, d2);
+        if (diff > best[0]) best = [diff, WIND_LEVELS[a][1], WIND_LEVELS[b][1]];
+      }
+    }
+  }
+  return best;
+}
+
+// お気に入り地点のCAUTIONチップ計算(向こう12時間)
+function computeCautions(om) {
+  const h = om.hourly;
+  const i0 = omNowIdx(om);
+  const i1 = Math.min(i0 + TH.LOOKAHEAD_H, h.time.length - 1);
+  const seg = (arr) => (arr || []).slice(i0, i1 + 1).filter(v => v != null);
+  const max = (arr) => seg(arr).length ? Math.max(...seg(arr)) : null;
+  const min = (arr) => seg(arr).length ? Math.min(...seg(arr)) : null;
+
+  const chips = [];
+  const wind = max(h.wind_speed_10m);
+  if (wind != null && wind >= TH.WIND_STRONG) chips.push([`強風 最大${Math.round(wind)}kt`, "strong"]);
+  else if (wind != null && wind >= TH.WIND_KT) chips.push([`風やや強 最大${Math.round(wind)}kt`, ""]);
+
+  const gust = max(h.wind_gusts_10m);
+  if (gust != null && gust >= TH.GUST_KT) chips.push([`突風 最大${Math.round(gust)}kt`, gust >= 35 ? "strong" : ""]);
+
+  const [shear, lo, hi] = maxShear(om, i0, i1);
+  if (shear >= TH.SHEAR_KT) chips.push([`鉛直シアー ${Math.round(shear)}kt (${lo}〜${hi})`, shear >= 30 ? "strong" : ""]);
+
+  const w850 = max(h["wind_speed_850hPa"]);
+  if (w850 != null && w850 >= TH.MTW_850_STRONG) chips.push([`山岳波リスク大 850hPa ${Math.round(w850)}kt`, "strong"]);
+  else if (w850 != null && w850 >= TH.MTW_850_KT) chips.push([`山岳波注意 850hPa ${Math.round(w850)}kt`, ""]);
+
+  const vis = min(h.visibility);
+  if (vis != null && vis < TH.VIS_BAD) chips.push([`低視程 最低${(vis/1000).toFixed(1)}km`, "strong"]);
+  else if (vis != null && vis < TH.VIS_M) chips.push([`視程低下 最低${(vis/1000).toFixed(1)}km`, ""]);
+
+  const lc = max(h.cloud_cover_low);
+  if (lc != null && lc >= TH.LOWCLOUD_PCT) chips.push([`下層雲多い ${Math.round(lc)}%`, ""]);
+
+  const cape = max(h.cape);
+  if (cape != null && cape >= TH.CAPE) chips.push([`雷発生の可能性 CAPE${Math.round(cape)}`, "strong"]);
+
+  const pr = max(h.precipitation);
+  if (pr != null && pr >= TH.PRECIP_MM) chips.push([`降水 最大${pr.toFixed(1)}mm/h`, ""]);
+
+  // 着氷: 凍結高度が低く降水がある時間帯
+  for (let i = i0; i <= i1; i++) {
+    if ((h.freezing_level_height?.[i] ?? 99999) < TH.ICING_FZL_M && (h.precipitation?.[i] ?? 0) > 0.2) {
+      chips.push([`着氷注意 凍結高度${Math.round(h.freezing_level_height[i])}m`, "strong"]);
+      break;
+    }
+  }
+  return chips;
+}
+
+/* ========================= ① 総合判定 ========================= */
+
+function renderSummary() {
+  const box = $("summaryList");
+  const html = favorites.map((f, i) => {
+    const om = data.om.get(i);
+    const err = data.omErr.get(i);
+    const icao = (f.icao || "").toUpperCase();
+    const m = icao ? data.metar.get(icao)?.metar : null;
+    let cls = "unk", body = "";
+    if (om) {
+      const chips = computeCautions(om);
+      cls = chips.length ? (chips.some(c => c[1] === "strong") ? "strong" : "caution") : "";
+      body = chips.length
+        ? `<div class="chip-row">${chips.map(([t, s]) => `<span class="chip ${s}">⚠ ${esc(t)}</span>`).join("")}</div>`
+        : `<div class="chip-row"><span class="chip ok">✓ 向こう12時間、特記すべき悪天予想なし</span></div>`;
+    } else {
+      body = `<div class="muted" style="margin-top:6px">${esc(err || "数値予報 取得中...")}</div>`;
+    }
+    const metarLine = m ? `<div class="sum-metar">${esc(m.rawOb)}</div>` : "";
+    return `
+      <div class="card spot-sum ${cls}" data-idx="${i}">
+        <div class="sum-head">
+          <span class="sum-name">${esc(f.name)}</span>
+          <span class="sum-icao">${esc(icao)}${f.lat != null ? ` · ${(+f.lat).toFixed(2)},${(+f.lon).toFixed(2)}` : ""}</span>
+        </div>
+        ${body}${metarLine}
+      </div>`;
+  }).join("");
+  box.innerHTML = html || `<div class="muted">⚙️からお気に入り地点を追加してください</div>`;
+  box.querySelectorAll(".spot-sum").forEach((el) => {
+    el.addEventListener("click", () => {
+      selectSpot(+el.dataset.idx);
+      document.getElementById("sec-llw").scrollIntoView({ behavior:"smooth" });
+    });
+  });
+}
+
+/* ========================= ② 警報・注意報 ========================= */
+
+function nearestOffice(lat, lon) {
+  let best = null, bd = Infinity;
+  for (const [code, name, olat, olon] of JMA_OFFICES) {
+    const d = (lat - olat) ** 2 + (lon - olon) ** 2;
+    if (d < bd) { bd = d; best = [code, name]; }
+  }
+  return best;
+}
+
+async function loadAreaJson() {
+  if (data.areaJson) return data.areaJson;
+  try {
+    const cached = localStorage.getItem(AREA_KEY);
+    if (cached) { data.areaJson = JSON.parse(cached); return data.areaJson; }
+  } catch (e) { /* ignore */ }
+  const j = await fetchWithTimeout("https://www.jma.go.jp/bosai/common/const/area.json", 15000);
+  data.areaJson = j;
+  try { localStorage.setItem(AREA_KEY, JSON.stringify(j)); } catch (e) { /* quota */ }
+  return j;
+}
+
+async function fetchWarnings() {
+  const offices = new Map();
+  for (const f of favorites) {
+    if (f.lat == null) continue;
+    const o = nearestOffice(f.lat, f.lon);
+    if (o) offices.set(o[0], o[1]);
+  }
+  await loadAreaJson().catch(() => {});
+  await Promise.all(Array.from(offices.keys()).map(async (code) => {
+    try {
+      data.warnings.set(code, await fetchWithTimeout(`https://www.jma.go.jp/bosai/warning/data/warning/${code}.json`, 12000));
+    } catch (e) {
+      data.warnings.set(code, { _error: e.message });
+    }
+  }));
+  renderWarnings(offices);
+}
+
+function renderWarnings(offices) {
+  const box = $("warningsBox");
+  if (!offices.size) { box.innerHTML = `<div class="muted">お気に入り地点が未設定です</div>`; return; }
+  const parts = [];
+  for (const [code, fallbackName] of offices) {
+    const w = data.warnings.get(code);
+    const officeName = data.areaJson?.offices?.[code]?.name || fallbackName;
+    if (!w || w._error) {
+      parts.push(`<div class="warn-office"><div class="office-name">${esc(officeName)}</div><div class="muted">取得失敗(${esc(w?._error || "不明")})</div></div>`);
+      continue;
+    }
+    const items = [];
+    const areas = w.areaTypes?.[0]?.areas || [];
+    for (const a of areas) {
+      const active = (a.warnings || []).filter(x => x.status !== "解除" && WARN_CODES[x.code]);
+      if (!active.length) continue;
+      const areaName = data.areaJson?.class10s?.[a.code]?.name || a.code;
+      items.push(`<div class="warn-item"><span style="min-width:7em;color:var(--muted)">${esc(areaName)}</span><span>${
+        active.map(x => { const [nm, lv] = WARN_CODES[x.code]; return `<span class="wbadge ${lv}">${nm}</span>`; }).join(" ")
+      }</span></div>`);
+    }
+    const headline = w.headlineText ? `<div class="muted" style="margin:2px 0 6px">${esc(w.headlineText)}</div>` : "";
+    parts.push(`<div class="card warn-office"><div class="office-name">${esc(officeName)}</div>${headline}${
+      items.join("") || `<div class="muted">現在、発表中の警報・注意報はありません</div>`
+    }</div>`);
+  }
+  box.innerHTML = parts.join("");
+}
+
+/* ========================= 地点セレクタ + ④⑤⑥ ========================= */
+
+function renderSpotSelect() {
+  const el = $("spotSelect");
+  el.innerHTML = favorites.map((f, i) =>
+    `<button data-idx="${i}" class="${i === selectedSpot ? "active" : ""}">📍 ${esc(f.name)}</button>`).join("");
+  el.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => selectSpot(+b.dataset.idx)));
+}
+
+function selectSpot(i) {
+  selectedSpot = Math.min(i, favorites.length - 1);
+  renderSpotSelect();
+  renderLlw();
+  renderMtw();
+  renderVis();
+  updateWindyIframe();
+}
+
+function renderLlw() {
+  const box = $("llwBox"), shearBox = $("shearBox");
+  const om = data.om.get(selectedSpot);
+  if (!om) { box.innerHTML = `<div class="muted">${esc(data.omErr.get(selectedSpot) || "取得中...")}</div>`; shearBox.innerHTML = ""; return; }
+  const h = om.hourly;
+  const i0 = omNowIdx(om);
+  const cols = [0, 2, 4, 6, 9, 12].map(dt => i0 + dt).filter(i => i < h.time.length);
+
+  let html = `<table class="llw"><tr><th>高度</th>${cols.map(i =>
+    `<th>${new Date(h.time[i]).toLocaleString("ja-JP",{hour:"2-digit"})}時</th>`).join("")}</tr>`;
+  for (let li = WIND_LEVELS.length - 1; li >= 0; li--) {
+    const [k, label] = WIND_LEVELS[li];
+    html += `<tr><td class="lvl">${label}</td>`;
+    for (const i of cols) {
+      const s = h[`wind_speed_${k}`]?.[i], d = h[`wind_direction_${k}`]?.[i];
+      html += (s == null)
+        ? `<td class="muted">-</td>`
+        : `<td class="${windClass(s)}">${windArrow(d)} ${Math.round(s)}</td>`;
+    }
+    html += `</tr>`;
+  }
+  // 突風行
+  html += `<tr><td class="lvl">突風(地上)</td>${cols.map(i => {
+    const g = h.wind_gusts_10m?.[i];
+    return g == null ? `<td>-</td>` : `<td class="${windClass(g)}">${Math.round(g)}</td>`;
+  }).join("")}</tr></table>`;
+  box.innerHTML = `<div class="llw-wrap">${html}</div>`;
+
+  const [shear, lo, hi] = maxShear(om, i0, Math.min(i0 + 12, h.time.length - 1));
+  shearBox.innerHTML = shear >= TH.SHEAR_KT
+    ? `<span class="chip ${shear >= 30 ? "strong" : ""}">⚠ 鉛直シアー最大 ${Math.round(shear)}kt (${esc(lo)}〜${esc(hi)}, 向こう12時間)</span>`
+    : `<span class="chip ok">✓ 3,300ft以下の風ベクトル差は最大 ${Math.round(shear)}kt(向こう12時間・目安20kt未満)</span>`;
+}
+
+function renderMtw() {
+  const box = $("mtwBox");
+  const om = data.om.get(selectedSpot);
+  if (!om) { box.innerHTML = `<div class="muted">${esc(data.omErr.get(selectedSpot) || "取得中...")}</div>`; return; }
+  const h = om.hourly;
+  const i0 = omNowIdx(om);
+  const i1 = Math.min(i0 + 12, h.time.length - 1);
+  let w850max = 0, d850 = null;
+  for (let i = i0; i <= i1; i++) {
+    const s = h["wind_speed_850hPa"]?.[i];
+    if (s != null && s > w850max) { w850max = s; d850 = h["wind_direction_850hPa"]?.[i]; }
+  }
+  const w700 = h["wind_speed_700hPa"]?.[i0], d700 = h["wind_direction_700hPa"]?.[i0];
+  let risk, cls;
+  if (w850max >= TH.MTW_850_STRONG) { risk = "山岳波・強い乱気流のおそれ"; cls = "strong"; }
+  else if (w850max >= TH.MTW_850_KT) { risk = "山岳波の可能性あり"; cls = ""; }
+  else { risk = "山岳波の目安値未満"; cls = "ok"; }
+  box.innerHTML = `
+    <div class="chip-row" style="margin-top:0">
+      <span class="chip ${cls}">${cls === "ok" ? "✓" : "⚠"} ${risk} — 850hPa(≒4,800ft) 最大 ${Math.round(w850max)}kt / ${dirName(d850)}の風(向こう12時間)</span>
+    </div>
+    <div class="muted" style="margin-top:8px">
+      現在の上空風: 850hPa ${windArrow(h["wind_direction_850hPa"]?.[i0])} ${Math.round(h["wind_speed_850hPa"]?.[i0] ?? 0)}kt ·
+      700hPa(≒9,900ft) ${windArrow(d700)} ${Math.round(w700 ?? 0)}kt<br>
+      目安: 山頂高度付近の風が25kt以上で尾根にほぼ直交すると山岳波が発生しやすく、風下側では強い下降流・回転流(ロール雲)に注意。
+    </div>`;
+}
+
+function renderVis() {
+  const box = $("visBox");
+  const om = data.om.get(selectedSpot);
+  if (!om) { box.innerHTML = `<div class="muted">${esc(data.omErr.get(selectedSpot) || "取得中...")}</div>`; return; }
+  const h = om.hourly;
+  const i0 = omNowIdx(om);
+  const cols = [];
+  for (let dt = 0; dt <= 24; dt += 3) { const i = i0 + dt; if (i < h.time.length) cols.push(i); }
+  const visCell = (i) => {
+    const v = h.visibility?.[i];
+    if (v == null) return `<td>-</td>`;
+    const km = v / 1000;
+    const cls = km < 1.5 ? "v-bad" : km < 5 ? "v-cau" : "";
+    return `<td class="${cls}">${km >= 10 ? Math.round(km) : km.toFixed(1)}</td>`;
+  };
+  box.innerHTML = `<div class="llw-wrap"><table class="vis">
+    <tr><th></th>${cols.map(i => `<th>${new Date(h.time[i]).toLocaleString("ja-JP",{day:"numeric",hour:"numeric"}).replace("日"," 日")}時</th>`).join("")}</tr>
+    <tr><td class="lvl" style="text-align:right;font-size:10.5px;background:var(--panel2)">視程 km</td>${cols.map(visCell).join("")}</tr>
+    <tr><td class="lvl" style="text-align:right;font-size:10.5px;background:var(--panel2)">下層雲 %</td>${cols.map(i => {
+      const c = h.cloud_cover_low?.[i];
+      return c == null ? `<td>-</td>` : `<td class="${c >= 80 ? "v-cau" : ""}">${Math.round(c)}</td>`;
+    }).join("")}</tr>
+    <tr><td class="lvl" style="text-align:right;font-size:10.5px;background:var(--panel2)">降水 mm/h</td>${cols.map(i => {
+      const p = h.precipitation?.[i];
+      return p == null ? `<td>-</td>` : `<td class="${p >= 1 ? "v-cau" : ""}">${p ? p.toFixed(1) : "0"}</td>`;
+    }).join("")}</tr>
+  </table></div>`;
+}
+
+/* ========================= Windy埋め込み ========================= */
+
+let windyLoaded = false;
+let windyLevel = "surface";
+let windyOverlay = "wind";
+
+function windyUrl() {
+  const f = favorites[selectedSpot] || { lat: 36, lon: 138 };
+  const lat = f.lat ?? 36, lon = f.lon ?? 138;
+  return `https://embed.windy.com/embed2.html?lat=${lat}&lon=${lon}&detailLat=${lat}&detailLon=${lon}` +
+    `&width=650&height=450&zoom=8&level=${windyLevel}&overlay=${windyOverlay}&product=ecmwf&menu=&message=true` +
+    `&marker=true&calendar=now&pressure=&type=map&location=coordinates&detail=&metricWind=kt&metricTemp=%C2%B0C&radarRange=-1`;
+}
+
+function updateWindyIframe() {
+  if (!windyLoaded) return;
+  $("windyWrap").innerHTML = `<div class="windy-box"><iframe src="${windyUrl()}" loading="lazy" title="Windy"></iframe></div>`;
+}
+
+$("windyLoadBtn").addEventListener("click", () => { windyLoaded = true; updateWindyIframe(); });
+$("windyLevels").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  windyLevel = b.dataset.level;
+  $("windyLevels").querySelectorAll("button").forEach(x => x.classList.toggle("active", x === b));
+  updateWindyIframe();
+});
+$("windyOverlays").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  windyOverlay = b.dataset.overlay;
+  $("windyOverlays").querySelectorAll("button").forEach(x => x.classList.toggle("active", x === b));
+  updateWindyIframe();
+});
+
+/* ========================= ⑦ 雨雲レーダー ========================= */
+
+let radarMap = null, radarLayer = null, radarFrames = [], radarMarkers = [];
+
+function initRadar() {
+  if (radarMap) return;
+  radarMap = L.map("radarMap", { zoomControl: true, attributionControl: true });
+  const f = favorites[selectedSpot];
+  radarMap.setView([f?.lat ?? 36.2, f?.lon ?? 138.5], 7);
+  L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png", {
+    attribution: "地理院タイル", maxZoom: 12,
+  }).addTo(radarMap);
+  updateRadarMarkers();
+}
+
+function updateRadarMarkers() {
+  if (!radarMap) return;
+  radarMarkers.forEach(m => m.remove());
+  radarMarkers = favorites.filter(f => f.lat != null).map(f =>
+    L.circleMarker([f.lat, f.lon], { radius: 6, color: "#4fd1c5", fillColor: "#4fd1c5", fillOpacity: 0.6 })
+      .bindTooltip(f.name).addTo(radarMap));
+}
+
+async function fetchRadarTimes() {
+  initRadar();
+  try {
+    const [n2, n1] = await Promise.allSettled([
+      fetchWithTimeout("https://www.jma.go.jp/bosai/jmatile/data/nowc/targetTimes_N2.json", 10000),
+      fetchWithTimeout("https://www.jma.go.jp/bosai/jmatile/data/nowc/targetTimes_N1.json", 10000),
+    ]);
+    const past = n2.status === "fulfilled" ? n2.value : [];
+    const fut = n1.status === "fulfilled" ? n1.value : [];
+    // 過去は直近6コマ、未来は全コマ。validtime昇順に統合
+    const sortV = (a, b) => a.validtime.localeCompare(b.validtime);
+    past.sort(sortV); fut.sort(sortV);
+    radarFrames = past.slice(-6).concat(fut);
+    if (!radarFrames.length) throw new Error("時刻リストが空");
+    const slider = $("radarSlider");
+    slider.max = radarFrames.length - 1;
+    // 初期表示は最新の実況コマ(validtime <= basetime の最後)
+    let def = 0;
+    radarFrames.forEach((f, i) => { if (f.validtime <= f.basetime) def = i; });
+    slider.value = def;
+    showRadarFrame(def);
+  } catch (e) {
+    $("radarTime").textContent = "取得失敗";
+  }
+}
+
+function parseJmaTime(s) {
+  // "20260703061500" -> Date(UTC)
+  return new Date(Date.UTC(+s.slice(0,4), +s.slice(4,6)-1, +s.slice(6,8), +s.slice(8,10), +s.slice(10,12), +s.slice(12,14)));
+}
+
+function showRadarFrame(idx) {
+  const fr = radarFrames[idx];
+  if (!fr || !radarMap) return;
+  const url = `https://www.jma.go.jp/bosai/jmatile/data/nowc/${fr.basetime}/none/${fr.validtime}/surf/hrpns/{z}/{x}/{y}.png`;
+  if (radarLayer) radarLayer.remove();
+  radarLayer = L.tileLayer(url, { opacity: 0.65, maxNativeZoom: 10, maxZoom: 12, attribution: "気象庁" }).addTo(radarMap);
+  const t = parseJmaTime(fr.validtime);
+  const isFuture = fr.validtime > fr.basetime;
+  $("radarTime").textContent = fmtHm(t) + (isFuture ? " (予測)" : " (実況)");
+}
+
+$("radarSlider").addEventListener("input", (e) => showRadarFrame(+e.target.value));
+
+/* ========================= ⑧ 天気図 ========================= */
+
+async function fetchCharts() {
+  // FBJP(国内悪天予想図)は静的URL。キャッシュ回避パラメータ付き
+  $("fbjpImg").src = `https://www.data.jma.go.jp/airinfo/data/pict/fbjp/fbjp.png?t=${Date.now()}`;
+  const tabs = $("wmTabs"), box = $("wmBox");
+  try {
+    const j = await fetchWithTimeout("https://www.jma.go.jp/bosai/weather_map/data/list.json", 12000);
+    const groups = {
+      "実況": j?.near?.now, "24時間予想": j?.near?.ft24, "48時間予想": j?.near?.ft48,
+    };
+    const avail = Object.entries(groups).filter(([, arr]) => Array.isArray(arr) && arr.length);
+    if (!avail.length) throw new Error("list.json構造が想定外");
+    tabs.innerHTML = avail.map(([label], i) =>
+      `<button data-i="${i}" class="${i === 0 ? "active" : ""}">${label}</button>`).join("");
+    const show = (i) => {
+      const files = avail[i][1];
+      const file = files[files.length - 1];
+      box.innerHTML = `<img class="chart-img" loading="lazy" alt="${esc(avail[i][0])}天気図" src="https://www.jma.go.jp/bosai/weather_map/data/png/${esc(file)}">`;
+      tabs.querySelectorAll("button").forEach((b, bi) => b.classList.toggle("active", bi === i));
+    };
+    tabs.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => show(+b.dataset.i)));
+    show(0);
+  } catch (e) {
+    tabs.innerHTML = "";
+    box.innerHTML = `<div class="muted">天気図リストの取得に失敗しました(${esc(e.message)})。
+      <a href="https://www.jma.go.jp/bosai/weather_map/" target="_blank" rel="noopener">気象庁 天気図ページ</a>を直接確認してください。</div>`;
+  }
+}
+
+/* ========================= ⑨ 日出没(NOAA太陽高度計算) ========================= */
+
+function sunEvent(date, lat, lon, zenith, rising) {
+  const rad = Math.PI / 180;
+  const start = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+  const N = Math.floor((start - Date.UTC(date.getFullYear(), 0, 0)) / 864e5);
+  const lngHour = lon / 15;
+  const t = N + ((rising ? 6 : 18) - lngHour) / 24;
+  const M = (0.9856 * t) - 3.289;
+  let L = M + (1.916 * Math.sin(M * rad)) + (0.020 * Math.sin(2 * M * rad)) + 282.634;
+  L = ((L % 360) + 360) % 360;
+  let RA = Math.atan(0.91764 * Math.tan(L * rad)) / rad;
+  RA = ((RA % 360) + 360) % 360;
+  RA += (Math.floor(L / 90) * 90 - Math.floor(RA / 90) * 90);
+  RA /= 15;
+  const sinDec = 0.39782 * Math.sin(L * rad);
+  const cosDec = Math.cos(Math.asin(sinDec));
+  const cosH = (Math.cos(zenith * rad) - (sinDec * Math.sin(lat * rad))) / (cosDec * Math.cos(lat * rad));
+  if (cosH > 1 || cosH < -1) return null; // 白夜/極夜
+  let H = rising ? 360 - Math.acos(cosH) / rad : Math.acos(cosH) / rad;
+  H /= 15;
+  const T = H + RA - (0.06571 * t) - 6.622;
+  let UT = T - lngHour;
+  UT = ((UT % 24) + 24) % 24;
+  return new Date(start + UT * 3600e3);
+}
+
+function renderSun() {
+  const box = $("sunBox");
+  const today = new Date();
+  const rows = favorites.filter(f => f.lat != null).map((f) => {
+    const dawn = sunEvent(today, f.lat, f.lon, 96, true);
+    const rise = sunEvent(today, f.lat, f.lon, 90.833, true);
+    const set = sunEvent(today, f.lat, f.lon, 90.833, false);
+    const dusk = sunEvent(today, f.lat, f.lon, 96, false);
+    const fmt = (d) => d ? fmtHm(d) : "--";
+    return `<tr><td style="text-align:left">${esc(f.name)}</td><td>${fmt(dawn)}</td><td>${fmt(rise)}</td><td>${fmt(set)}</td><td>${fmt(dusk)}</td></tr>`;
+  });
+  box.innerHTML = rows.length
+    ? `<table class="sun"><tr><th>地点</th><th>薄明始</th><th>日出</th><th>日入</th><th>薄明終</th></tr>${rows.join("")}</table>
+       <div class="muted" style="margin-top:6px">市民薄明(太陽高度-6°)。本日 ${today.toLocaleDateString("ja-JP")} の計算値です。</div>`
+    : `<div class="muted">緯度経度が設定された地点がありません</div>`;
+}
+
+/* ========================= 設定モーダル ========================= */
+
+function openSettings() {
+  const rowsEl = $("favRows");
+  const draft = JSON.parse(JSON.stringify(favorites));
+  const render = () => {
+    rowsEl.innerHTML = draft.map((f, i) => `
+      <div class="fav-row" data-i="${i}">
+        <input type="text" class="f-name" value="${esc(f.name)}" placeholder="名称">
+        <input type="text" class="f-icao" value="${esc(f.icao || "")}" placeholder="RJ--" maxlength="4">
+        <input type="text" class="f-lat" value="${f.lat ?? ""}" placeholder="35.6" inputmode="decimal">
+        <input type="text" class="f-lon" value="${f.lon ?? ""}" placeholder="139.8" inputmode="decimal">
+        <button title="削除">✕</button>
+      </div>`).join("");
+    rowsEl.querySelectorAll(".fav-row button").forEach((b) => {
+      b.addEventListener("click", () => { pull(); draft.splice(+b.closest(".fav-row").dataset.i, 1); render(); });
+    });
+  };
+  const pull = () => {
+    rowsEl.querySelectorAll(".fav-row").forEach((row) => {
+      const i = +row.dataset.i;
+      draft[i].name = row.querySelector(".f-name").value.trim() || "地点";
+      draft[i].icao = row.querySelector(".f-icao").value.trim().toUpperCase() || null;
+      const lat = parseFloat(row.querySelector(".f-lat").value), lon = parseFloat(row.querySelector(".f-lon").value);
+      draft[i].lat = isNaN(lat) ? null : lat;
+      draft[i].lon = isNaN(lon) ? null : lon;
+    });
+  };
+  // 空港リストからの追加プルダウン
+  const pick = $("favAirportPick");
+  pick.innerHTML = `<option value="">空港リストから追加...</option>` +
+    Object.entries(STATIONS).map(([icao, st]) => `<option value="${icao}">${icao} ${esc(st.jp)}</option>`).join("");
+  pick.onchange = () => {
+    if (!pick.value) return;
+    pull();
+    draft.push({ name: STATIONS[pick.value].jp, icao: pick.value, lat: null, lon: null });
+    pick.value = "";
+    render();
+  };
+  $("favAddBtn").onclick = () => { pull(); draft.push({ name: "", icao: null, lat: null, lon: null }); render(); };
+  $("settingsSave").onclick = () => {
+    pull();
+    favorites = draft.filter(f => f.name || f.icao);
+    if (!favorites.length) favorites = JSON.parse(JSON.stringify(DEFAULT_FAVS));
+    saveFavorites();
+    $("settingsModal").classList.remove("open");
+    selectedSpot = 0;
+    refreshAll();
+  };
+  $("settingsCancel").onclick = () => $("settingsModal").classList.remove("open");
+  render();
+  $("settingsModal").classList.add("open");
+}
+$("settingsBtn").addEventListener("click", openSettings);
+$("settingsModal").addEventListener("click", (e) => { if (e.target.id === "settingsModal") $("settingsModal").classList.remove("open"); });
+
+/* ========================= METARタブ ========================= */
+
+$("mtabFav").addEventListener("click", () => {
+  metarTab = "fav";
+  $("mtabFav").classList.add("active"); $("mtabAll").classList.remove("active");
+  $("regionSelect").style.display = "none";
+  renderMetar();
+});
+$("mtabAll").addEventListener("click", () => {
+  metarTab = "all";
+  $("mtabAll").classList.add("active"); $("mtabFav").classList.remove("active");
+  $("regionSelect").style.display = "";
+  renderMetar();
+});
+$("regionSelect").addEventListener("change", renderMetar);
+
+/* ========================= 更新オーケストレーション ========================= */
+
+async function refreshAll() {
+  $("refreshBtn").disabled = true;
+  renderSpotSelect();
+  renderSun();
+  // METAR(座標自動補完のため先行) → 座標依存のOpen-Meteo/警報
+  const metarP = fetchMetarTaf()
+    .then(() => { renderMetar(); renderSummary(); })
+    .catch((e) => { $("metarBox").innerHTML = `<div class="err">METAR/TAF取得失敗: ${esc(e.message)}</div>`; });
+  const chartsP = fetchCharts().catch(() => {});
+  const radarP = fetchRadarTimes().catch(() => {});
+  await metarP; // 座標補完を待つ
+  const omP = fetchOpenMeteo().then(() => {
+    renderSummary();
+    selectSpot(selectedSpot);
+  });
+  const warnP = fetchWarnings().catch((e) => {
+    $("warningsBox").innerHTML = `<div class="err">警報取得失敗: ${esc(e.message)}。<a href="https://www.jma.go.jp/bosai/warning/" target="_blank" rel="noopener">気象庁の警報ページ</a>を確認してください。</div>`;
+  });
+  await Promise.allSettled([omP, warnP, chartsP, radarP]);
+  $("lastUpdated").textContent = fmtJst(new Date()) + " JST";
+  $("refreshBtn").disabled = false;
+}
+
+$("refreshBtn").addEventListener("click", refreshAll);
+refreshAll();
+setInterval(refreshAll, REFRESH_MS);
+
+/* ========================= PWA ========================= */
+
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+  navigator.serviceWorker.register("./sw.js").catch(() => {});
+}
+
+})();
+</script>
+
+</body>
+</html>
