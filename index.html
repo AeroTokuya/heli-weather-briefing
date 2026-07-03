@@ -216,26 +216,66 @@
   </div>
   <div class="head-sub">最終更新: <span id="lastUpdated">未取得</span> · <span id="locStatus">位置取得中...</span></div>
   <nav class="chips">
-    <a href="#sec-warnings">① 警報</a>
-    <a href="#sec-metar">② METAR/TAF</a>
-    <a href="#sec-llw">③ 低層風</a>
-    <a href="#sec-mtw">④ 山岳波</a>
-    <a href="#sec-vis">⑤ 視程</a>
-    <a href="#sec-radar">⑥ レーダー</a>
-    <a href="#sec-charts">⑦ 天気図</a>
-    <a href="#sec-sun">⑧ 日出没</a>
+    <a href="#sec-charts">① 天気概況</a>
+    <a href="#sec-warnings">② 警報</a>
+    <a href="#sec-metar">③ METAR/TAF</a>
+    <a href="#sec-taf">④ 時系列予報</a>
+    <a href="#sec-llw">⑤ 低層風</a>
+    <a href="#sec-mtw">⑥ 山岳波</a>
+    <a href="#sec-vis">⑦ 視程</a>
+    <a href="#sec-radar">⑧ レーダー</a>
+    <a href="#sec-models">⑨ SCW/GPV</a>
+    <a href="#sec-sun">⑩ 日出没</a>
   </nav>
 </header>
 
 <main>
 
+  <section id="sec-charts">
+    <h2>① 天気概況(天気図・悪天予想図) <span class="src">気象庁 — まず概況、次に個別地点</span></h2>
+    <div class="card">
+      <div class="tabbar" id="wmTabs"></div>
+      <div id="wmBox"><div class="muted">取得中...</div></div>
+    </div>
+    <div class="card">
+      <div style="font-weight:700; font-size:13px; margin-bottom:6px">下層悪天予想図(格子点予報・FT3/6/9)</div>
+      <div class="tabbar" id="llsArea"></div>
+      <div class="tabbar" id="llsFt">
+        <button data-ft="03" class="active">3時間後</button>
+        <button data-ft="06">6時間後</button>
+        <button data-ft="09">9時間後</button>
+      </div>
+      <img id="llsImg" class="chart-img" alt="下層悪天予想図">
+      <div class="muted" style="margin-top:6px">地域は現在位置から自動選択(タブで変更可)。
+        <a href="https://www.data.jma.go.jp/airinfo/data/awfo_low-level_sigwx.html" target="_blank" rel="noopener">元ページ</a>
+      </div>
+    </div>
+    <div class="card">
+      <div style="font-weight:700; font-size:13px; margin-bottom:6px">下層悪天予想図(詳細版)</div>
+      <div class="tabbar" id="llspArea"></div>
+      <img id="llspImg" class="chart-img" alt="下層悪天予想図(詳細版)">
+      <div class="muted" style="margin-top:6px">
+        <a href="https://www.data.jma.go.jp/airinfo/data/awfo_low-level_detailed-sigwx.html" target="_blank" rel="noopener">元ページ</a>
+      </div>
+    </div>
+    <div class="card">
+      <div style="font-weight:700; font-size:13px; margin-bottom:6px">国内悪天予想図(FBJP)</div>
+      <img id="fbjpImg" class="chart-img" alt="国内悪天予想図">
+      <div class="muted" style="margin-top:6px">
+        関連リンク:
+        <a href="https://www.data.jma.go.jp/airinfo/data/awfo_fbjp.html" target="_blank" rel="noopener">国内悪天予想図</a> ·
+        <a href="https://www.data.jma.go.jp/airinfo/awfo_fbjp112/awfo_fbjp112.html" target="_blank" rel="noopener">悪天12時間予想図</a>
+      </div>
+    </div>
+  </section>
+
   <section id="sec-warnings">
-    <h2>① 警報・注意報 <span class="src">気象庁 — 現在位置と参照地点の地域</span></h2>
+    <h2>② 警報・注意報 <span class="src">気象庁 — 現在位置と参照地点の地域</span></h2>
     <div id="warningsBox"><div class="muted">取得中...</div></div>
   </section>
 
   <section id="sec-metar">
-    <h2>② METAR / TAF <span class="src">NOAA AWC</span></h2>
+    <h2>③ METAR / TAF <span class="src">NOAA AWC</span></h2>
     <div class="tabbar">
       <button id="mtabNear" class="active">周辺</button>
       <button id="mtabAll">全国</button>
@@ -250,10 +290,23 @@
     <div class="muted" style="margin-top:6px">「周辺」は現在位置に近い順+⚙️で追加した参照地点。タップで電文を展開。自衛隊基地は2011年10月以降METAR/TAFの国際配信を停止しているため原則表示されません。</div>
   </section>
 
+  <section id="sec-taf">
+    <h2>④ 飛行場時系列予報 <span class="src">気象庁 — 30時間先までの風・視程・雲・天気</span></h2>
+    <div class="card">
+      <div class="tabbar">
+        <select id="tafAirport"></select>
+        <button id="tafPart1" class="active">前半</button>
+        <button id="tafPart2">後半</button>
+      </div>
+      <img id="tafImg" class="chart-img" alt="飛行場時系列予報">
+      <div id="tafNote" class="muted" style="margin-top:6px"></div>
+    </div>
+  </section>
+
   <div class="spot-select" id="spotSelect"></div>
 
   <section id="sec-llw">
-    <h2>③ 低層風・鉛直シアー <span class="src">Open-Meteo数値予報(地点直上のプロファイル)</span></h2>
+    <h2>⑤ 低層風・鉛直シアー <span class="src">Open-Meteo数値予報(地点直上のプロファイル) — 地点は下のバーで選択(🌏で全国からも選べます)</span></h2>
     <div class="card">
       <div id="llwBox"><div class="muted">取得中...</div></div>
       <div id="shearBox" class="shear-note"></div>
@@ -262,7 +315,7 @@
   </section>
 
   <section id="sec-mtw">
-    <h2>④ 山岳波・上空風 <span class="src">850/700hPa風 + Windy</span></h2>
+    <h2>⑥ 山岳波・上空風 <span class="src">850/700hPa風 + Windy</span></h2>
     <div class="card">
       <div id="mtwBox"><div class="muted">取得中...</div></div>
     </div>
@@ -287,15 +340,15 @@
   </section>
 
   <section id="sec-vis">
-    <h2>⑤ 視程・下層雲・降水(24時間) <span class="src">Open-Meteo数値予報</span></h2>
+    <h2>⑦ 視程・下層雲・降水(24時間) <span class="src">Open-Meteo数値予報</span></h2>
     <div class="card">
       <div id="visBox"><div class="muted">取得中...</div></div>
-      <div class="muted" style="margin-top:6px">視程: 黄=5km未満 / 赤=1.5km未満。雲底の実況はMETAR(②)を確認。</div>
+      <div class="muted" style="margin-top:6px">視程: 黄=5km未満 / 赤=1.5km未満。雲底の実況はMETAR(③)を確認。</div>
     </div>
   </section>
 
   <section id="sec-radar">
-    <h2>⑥ 雨雲レーダー <span class="src">気象庁 高解像度降水ナウキャスト</span></h2>
+    <h2>⑧ 雨雲レーダー <span class="src">気象庁 高解像度降水ナウキャスト</span></h2>
     <div id="radarMap"></div>
     <div class="radar-ctl">
       <input type="range" id="radarSlider" min="0" max="0" value="0" step="1">
@@ -303,27 +356,22 @@
     </div>
   </section>
 
-  <section id="sec-charts">
-    <h2>⑦ 天気図・悪天予想図 <span class="src">気象庁</span></h2>
+  <section id="sec-models">
+    <h2>⑨ SCW・GPV(気象モデル詳細) <span class="src">外部サイト</span></h2>
     <div class="card">
-      <div class="tabbar" id="wmTabs"></div>
-      <div id="wmBox"><div class="muted">取得中...</div></div>
+      <div style="font-weight:700; font-size:13px; margin-bottom:6px">SCW(Supercomputer Weather)</div>
+      <div id="scwWrap"><button class="primary" id="scwLoadBtn">🌐 SCWを埋め込み表示(通信量に注意)</button></div>
+      <div class="muted" style="margin-top:6px"><a href="https://supercweather.com/" target="_blank" rel="noopener">別タブで開く</a></div>
     </div>
     <div class="card">
-      <div style="font-weight:700; font-size:13px; margin-bottom:6px">国内悪天予想図(FBJP)</div>
-      <img id="fbjpImg" class="chart-img" alt="国内悪天予想図">
-      <div class="muted" style="margin-top:6px">
-        関連リンク:
-        <a href="https://www.data.jma.go.jp/airinfo/data/awfo_fbjp.html" target="_blank" rel="noopener">国内悪天予想図</a> ·
-        <a href="https://www.data.jma.go.jp/airinfo/awfo_fbjp112/awfo_fbjp112.html" target="_blank" rel="noopener">悪天12時間予想図</a> ·
-        <a href="https://www.data.jma.go.jp/airinfo/data/awfo_low-level_sigwx.html" target="_blank" rel="noopener">下層悪天予想図</a> ·
-        <a href="https://www.data.jma.go.jp/airinfo/data/awfo_low-level_detailed-sigwx.html" target="_blank" rel="noopener">下層悪天予想図(詳細版)</a>
-      </div>
+      <div style="font-weight:700; font-size:13px; margin-bottom:6px">GPV気象予報</div>
+      <div class="muted">GPV(weather-gpv.info)はHTTPS未対応のため、ブラウザの混在コンテンツ制限により埋め込み表示ができません。リンクからご覧ください:
+        <a href="http://weather-gpv.info/" target="_blank" rel="noopener">GPV気象予報を開く</a></div>
     </div>
   </section>
 
   <section id="sec-sun">
-    <h2>⑧ 日出没 <span class="src">計算値(JST)</span></h2>
+    <h2>⑩ 日出没 <span class="src">計算値(JST)</span></h2>
     <div class="card"><div id="sunBox"></div></div>
   </section>
 
@@ -480,6 +528,42 @@ const WIND_LEVELS = [
 ];
 
 const DEFAULT_LOC = { lat: 35.68, lon: 139.75 }; // 位置情報が使えない時のフォールバック(東京)
+
+// 気象庁 下層悪天予想図(通常版=6地域×FT03/06/09)と詳細版(9地域)の画像コード
+const LLS_AREAS = [["fbsp","北海道"],["fbsn","東北"],["fbtk","東日本"],["fbos","西日本"],["fbkg","奄美"],["fbok","沖縄"]];
+const LLSP_AREAS = [["Fig103","北海道"],["Fig204","東北"],["Fig305","関東甲信"],["Fig402","東海北陸"],["Fig603","近畿"],["Fig702","中国"],["Fig712","四国"],["Fig801","九州"],["Fig901","沖縄"]];
+
+// 気象庁 飛行場時系列予報(fcst)・時系列情報(info)の提供空港(airport_options.txtより)
+// 画像: pict/taf/QMCD98_{ICAO}.png(前半) / QMCJ98_{ICAO}.png(後半)
+const TAF_AIRPORTS = [
+  ["fcst","北海道","RJCC","新千歳空港"],["info","北海道","RJCW","稚内空港"],["fcst","北海道","RJEC","旭川空港"],
+  ["info","北海道","RJEB","紋別空港"],["fcst","北海道","RJCM","女満別空港"],["info","北海道","RJCN","中標津空港"],
+  ["fcst","北海道","RJCK","釧路空港"],["fcst","北海道","RJCB","帯広空港"],["info","北海道","RJCO","札幌飛行場"],
+  ["fcst","北海道","RJCH","函館空港"],
+  ["fcst","東北","RJSS","仙台空港"],["fcst","東北","RJSA","青森空港"],["info","東北","RJSM","三沢飛行場"],
+  ["info","東北","RJSR","大館能代空港"],["fcst","東北","RJSK","秋田空港"],["fcst","東北","RJSI","花巻空港"],
+  ["info","東北","RJSY","庄内空港"],["info","東北","RJSC","山形空港"],["fcst","東北","RJSF","福島空港"],
+  ["fcst","関東・甲信","RJTT","東京国際空港"],["fcst","関東・甲信","RJAA","成田国際空港"],["fcst","関東・甲信","RJAH","百里飛行場"],
+  ["info","関東・甲信","RJAF","松本空港"],["info","関東・甲信","RJTO","大島空港"],
+  ["fcst","東海・北陸","RJGG","中部国際空港"],["fcst","東海・北陸","RJSN","新潟空港"],["fcst","東海・北陸","RJNT","富山空港"],
+  ["info","東海・北陸","RJNW","能登空港"],["fcst","東海・北陸","RJNK","小松飛行場"],["info","東海・北陸","RJNF","福井空港"],
+  ["fcst","東海・北陸","RJNS","静岡空港"],
+  ["fcst","近畿","RJBB","関西国際空港"],["fcst","近畿","RJOO","大阪国際空港"],["info","近畿","RJOY","八尾空港"],
+  ["info","近畿","RJBE","神戸空港"],["info","近畿","RJBD","南紀白浜空港"],
+  ["fcst","中国","RJOA","広島空港"],["fcst","中国","RJOB","岡山空港"],["info","中国","RJOR","鳥取空港"],
+  ["fcst","中国","RJOH","美保飛行場"],["fcst","中国","RJOC","出雲空港"],["info","中国","RJOW","石見空港"],
+  ["info","中国","RJOI","岩国飛行場"],["info","中国","RJDC","山口宇部空港"],
+  ["fcst","四国","RJOT","高松空港"],["fcst","四国","RJOK","高知空港"],["fcst","四国","RJOM","松山空港"],["fcst","四国","RJOS","徳島飛行場"],
+  ["fcst","九州","RJFF","福岡空港"],["fcst","九州","RJFR","北九州空港"],["fcst","九州","RJFU","長崎空港"],
+  ["fcst","九州","RJFS","佐賀空港"],["fcst","九州","RJFO","大分空港"],["fcst","九州","RJFT","熊本空港"],
+  ["fcst","九州","RJFM","宮崎空港"],["fcst","九州","RJFK","鹿児島空港"],["info","九州","RJDT","対馬空港"],
+  ["info","九州","RJDB","壱岐空港"],["info","九州","RJFE","福江空港"],["info","九州","RJFG","種子島空港"],
+  ["info","九州","RJFC","屋久島空港"],["info","九州","RJKA","奄美空港"],["info","九州","RJKI","喜界空港"],
+  ["info","九州","RJKN","徳之島空港"],["info","九州","RJKB","沖永良部空港"],["info","九州","RORY","与論空港"],
+  ["fcst","沖縄","ROAH","那覇空港"],["info","沖縄","ROKJ","久米島空港"],["info","沖縄","RORK","北大東空港"],
+  ["info","沖縄","ROMD","南大東空港"],["info","沖縄","ROMY","宮古空港"],["fcst","沖縄","RORS","下地島空港"],
+  ["fcst","沖縄","ROIG","石垣空港"],["info","沖縄","RORT","多良間空港"],["info","沖縄","ROYN","与那国空港"],
+];
 
 const SPOT_KEY = "hwbUserSpots_v1";
 const LOC_KEY = "hwbManualLoc_v1";
@@ -781,16 +865,38 @@ function buildSpots() {
   for (const s of userSpots) {
     arr.push({ name: s.name || s.icao || "地点", icao: s.icao || null, lat: s.lat, lon: s.lon, kind: "user" });
   }
+  // 🌏「全国から選ぶ」で選択した一時地点(既に並んでいる空港と重複しない場合のみ)
+  if (pickedSpot && !arr.some(x => x.icao && x.icao === pickedSpot.icao)) {
+    arr.push(pickedSpot);
+  }
   spots = arr;
   if (selectedSpot >= spots.length) selectedSpot = 0;
 }
 
+let pickedSpot = null; // 🌏で選んだ全国の一時地点(保存はしない。常用する地点は⚙️の参照地点へ)
+
 function renderSpotSelect() {
   const el = $("spotSelect");
-  const icon = (s) => s.kind === "geo" ? "📍" : s.kind === "user" ? "⭐" : "🛬";
+  const icon = (s) => s.kind === "geo" ? "📍" : s.kind === "user" ? "⭐" : s.kind === "pick" ? "🌏" : "🛬";
+  const pickOpts = Object.entries(STATIONS)
+    .filter(([icao]) => stationCoords[icao])
+    .map(([icao, st]) => `<option value="${icao}">${icao} ${esc(st.jp)}</option>`).join("");
   el.innerHTML = spots.map((s, i) =>
-    `<button data-idx="${i}" class="${i === selectedSpot ? "active" : ""}">${icon(s)} ${esc(s.name)}</button>`).join("");
+    `<button data-idx="${i}" class="${i === selectedSpot ? "active" : ""}">${icon(s)} ${esc(s.name)}</button>`).join("") +
+    `<select id="spotPick" style="flex:0 0 auto"><option value="">🌏 全国から選ぶ...</option>${pickOpts}</select>`;
   el.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => selectSpot(+b.dataset.idx)));
+  $("spotPick").addEventListener("change", async (e) => {
+    const icao = e.target.value;
+    if (!icao) return;
+    const c = stationCoords[icao];
+    const existing = spots.findIndex(s => s.icao === icao);
+    if (existing >= 0) { selectSpot(existing); return; } // 既に並んでいる空港ならそれを選択
+    pickedSpot = { name: STATIONS[icao].jp, icao, lat: c.lat, lon: c.lon, kind: "pick" };
+    buildSpots();
+    renderSpotSelect();
+    await fetchOmFor(pickedSpot);
+    selectSpot(spots.findIndex(s => s.kind === "pick"));
+  });
 }
 
 function selectSpot(i) {
@@ -822,6 +928,18 @@ async function fetchOpenMeteo() {
       data.omErr.set(key, `数値予報の取得失敗: ${e.message}(Open-Meteo側の一時障害の可能性。しばらくして🔄で再試行)`);
     }
   }));
+}
+
+// 単一地点の予報を取得(取得済みならスキップ)。🌏全国選択用
+async function fetchOmFor(s) {
+  const key = omKey(s);
+  if (!key || data.om.has(key)) return;
+  try {
+    data.om.set(key, await fetchWithTimeout(omUrl(s.lat, s.lon), 15000));
+    data.omErr.delete(key);
+  } catch (e) {
+    data.omErr.set(key, `数値予報の取得失敗: ${e.message}(しばらくして🔄で再試行)`);
+  }
 }
 
 // 選択中地点の予報とエラーを取得
@@ -1176,6 +1294,100 @@ async function fetchCharts() {
   }
 }
 
+/* ========================= 下層悪天予想図・飛行場時系列予報(画像埋め込み) ========================= */
+
+let llsArea = null, llsFt = "03", llspArea = null;
+let tafAirport = loadJson("hwbTafAirport_v1", null);
+let tafPart = "QMCD98_"; // 前半=QMCD98_ / 後半=QMCJ98_
+
+// 現在位置からの地域自動判定(境界はラフでよい: タブ・プルダウンで手動変更できる)
+function regionFromLoc() {
+  const lat = currentLoc?.lat ?? DEFAULT_LOC.lat, lon = currentLoc?.lon ?? DEFAULT_LOC.lon;
+  let r;
+  if (lat < 26.5) r = "沖縄";
+  else if (lat < 29.8 && lon < 131) r = "九州";
+  else if (lat >= 41.2) r = "北海道";
+  else if (lat >= 37.3 && lon >= 139.4) r = "東北";
+  else if (lon >= 137.9) r = "関東・甲信";
+  else if (lon >= 135.9) r = "東海・北陸";
+  else if (lon >= 134.5) r = "近畿";
+  else if (lat < 34.6 && lon >= 132.0) r = "四国";
+  else if (lon >= 130.9) r = "中国";
+  else r = "九州";
+  const llsMap = {"北海道":"fbsp","東北":"fbsn","関東・甲信":"fbtk","東海・北陸":"fbtk","近畿":"fbos","中国":"fbos","四国":"fbos","九州":"fbos","沖縄":"fbok"};
+  const llspMap = {"北海道":"Fig103","東北":"Fig204","関東・甲信":"Fig305","東海・北陸":"Fig402","近畿":"Fig603","中国":"Fig702","四国":"Fig712","九州":"Fig801","沖縄":"Fig901"};
+  let lls = llsMap[r];
+  if (lat >= 26.5 && lat < 29.8 && lon < 131) lls = "fbkg"; // 奄美は下層悪天図のみ独立区分
+  return { region: r, lls, llsp: llspMap[r] };
+}
+
+function renderLls() {
+  $("llsArea").innerHTML = LLS_AREAS.map(([code, name]) =>
+    `<button data-a="${code}" class="${code === llsArea ? "active" : ""}">${name}</button>`).join("");
+  $("llsFt").querySelectorAll("button").forEach(b => b.classList.toggle("active", b.dataset.ft === llsFt));
+  $("llsImg").src = `https://www.data.jma.go.jp/airinfo/data/pict/low-level_sigwx/${llsArea}${llsFt}.png?t=${Date.now()}`;
+}
+
+function renderLlsp() {
+  $("llspArea").innerHTML = LLSP_AREAS.map(([code, name]) =>
+    `<button data-a="${code}" class="${code === llspArea ? "active" : ""}">${name}</button>`).join("");
+  $("llspImg").src = `https://www.data.jma.go.jp/airinfo/data/pict/low-level_sigwx_p/Lsigp_${llspArea}.png?t=${Date.now()}`;
+}
+
+function nearestTafAirport() {
+  let best = null, bd = Infinity;
+  if (currentLoc) {
+    for (const [, , icao] of TAF_AIRPORTS) {
+      const c = stationCoords[icao];
+      if (!c) continue;
+      const d = distNm(currentLoc.lat, currentLoc.lon, c.lat, c.lon);
+      if (d < bd) { bd = d; best = icao; }
+    }
+  }
+  return best || "RJTT";
+}
+
+function renderTaf() {
+  const sel = $("tafAirport");
+  if (!tafAirport || !TAF_AIRPORTS.some(a => a[2] === tafAirport)) tafAirport = nearestTafAirport();
+  const groups = new Map();
+  for (const [type, region, icao, name] of TAF_AIRPORTS) {
+    if (!groups.has(region)) groups.set(region, []);
+    groups.get(region).push(`<option value="${icao}" ${icao === tafAirport ? "selected" : ""}>${icao} ${esc(name)}${type === "info" ? "(情報)" : ""}</option>`);
+  }
+  sel.innerHTML = Array.from(groups).map(([r, opts]) => `<optgroup label="${esc(r)}">${opts.join("")}</optgroup>`).join("");
+  $("tafPart1").classList.toggle("active", tafPart === "QMCD98_");
+  $("tafPart2").classList.toggle("active", tafPart === "QMCJ98_");
+  $("tafImg").src = `https://www.data.jma.go.jp/airinfo/data/pict/taf/${tafPart}${tafAirport}.png?t=${Date.now()}`;
+  const type = TAF_AIRPORTS.find(a => a[2] === tafAirport)?.[0];
+  $("tafNote").textContent = type === "info"
+    ? "この空港は「飛行場時系列情報」(数値予報から自動作成)のため、気象庁が発表する飛行場予報等と異なる内容が含まれる場合があります。"
+    : "空港は現在位置から自動選択されます(プルダウンで全国の空港に変更可)。前半/後半で予報時間帯が切り替わります。";
+}
+
+// 概況セクションの初期化(位置確定後に呼ぶ。地域が未選択なら現在位置から自動選択)
+function initOverviewCharts() {
+  const auto = regionFromLoc();
+  if (!llsArea) llsArea = auto.lls;
+  if (!llspArea) llspArea = auto.llsp;
+  renderLls();
+  renderLlsp();
+  renderTaf();
+}
+
+$("llsArea").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; llsArea = b.dataset.a; renderLls(); });
+$("llsFt").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; llsFt = b.dataset.ft; renderLls(); });
+$("llspArea").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; llspArea = b.dataset.a; renderLlsp(); });
+$("tafAirport").addEventListener("change", () => { tafAirport = $("tafAirport").value; saveJson("hwbTafAirport_v1", tafAirport); renderTaf(); });
+$("tafPart1").addEventListener("click", () => { tafPart = "QMCD98_"; renderTaf(); });
+$("tafPart2").addEventListener("click", () => { tafPart = "QMCJ98_"; renderTaf(); });
+
+/* ========================= SCW埋め込み ========================= */
+
+$("scwLoadBtn").addEventListener("click", () => {
+  $("scwWrap").innerHTML = `<div class="windy-box"><iframe src="https://supercweather.com/" loading="lazy" title="SCW"></iframe></div>`;
+});
+
 /* ========================= ⑧ 日出没(NOAA太陽高度計算) ========================= */
 
 function sunEvent(date, lat, lon, zenith, rising) {
@@ -1318,6 +1530,7 @@ async function refreshAll() {
   renderSpotSelect();
   if (metarResult.status === "fulfilled") renderMetar();
   renderSun();
+  initOverviewCharts(); // 下層悪天図・飛行場時系列(現在位置から地域・空港を自動選択)
   // 残りは並行
   const omP = fetchOpenMeteo().then(() => selectSpot(selectedSpot));
   const warnP = fetchWarnings().catch((e) => {
