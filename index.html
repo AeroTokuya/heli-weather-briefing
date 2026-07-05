@@ -257,8 +257,10 @@
   <section id="sec-charts">
     <h2>② 天気図・悪天予想図 <span class="src">気象庁</span></h2>
     <div class="card">
-      <div class="tabbar" id="wmTabs"></div>
+      <div class="tabbar" id="chartFamily"></div>
+      <div class="tabbar" id="chartSub"></div>
       <div id="wmBox"><div class="muted">取得中...</div></div>
+      <div id="chartNote" class="muted" style="margin-top:6px"></div>
     </div>
     <div class="card">
       <div style="font-weight:700; font-size:13px; margin-bottom:6px">下層悪天予想図(格子点予報・FT3/6/9)</div>
@@ -1134,7 +1136,92 @@ function overviewDetailsHtml(code, label) {
     <div class="ov-meta">${esc(o.publishingOffice || "")} ${esc(fmtIso(o.reportDatetime))} 発表</div></details>`;
 }
 
-// 全国の概況: 全国METARのフライトカテゴリ集計文 + 地方別の府県天気概況
+// 気圧配置の総観パターン(先頭出現順に優先。上ほど運航影響が大きい)
+const SYNOPTIC_PATTERNS = [
+  [/冬型/, "冬型の気圧配置"],
+  [/梅雨前線/, "梅雨前線"],
+  [/秋雨前線/, "秋雨前線"],
+  [/停滞前線|前線が停滞/, "停滞前線"],
+  [/台風/, "台風"],
+  [/熱帯低気圧/, "熱帯低気圧"],
+  [/前線/, "前線"],
+  [/低気圧/, "低気圧"],
+  [/気圧の谷/, "気圧の谷"],
+  [/湿った空気/, "湿った空気の流入"],
+  [/高気圧/, "高気圧"],
+];
+// 天気語(重要度=運航影響の大きい順)
+const WX_WORDS = [
+  [/大雪|吹雪|雪/, "雪"],
+  [/雷雨|雷|竜巻/, "雷雨"],
+  [/雨/, "雨"],
+  [/くもり|曇/, "くもり"],
+  [/晴/, "晴れ"],
+];
+
+function classifyWeather(text) {
+  const head = String(text).slice(0, 140); // 先頭=気圧配置と本日の天気
+  for (const [re, label] of WX_WORDS) if (re.test(head)) return label;
+  return null;
+}
+
+// 気圧配置から運航上の一般的な着眼点を導く
+function pressureOpsHint(names) {
+  const set = new Set(names);
+  const hints = [];
+  if (set.has("冬型の気圧配置"))
+    hints.push("日本海側は雪雲の流入で視程・雲底が低下、山越えの下降流や強風・乱気流に注意。太平洋側は晴れても風が強まりやすい");
+  if (set.has("台風") || set.has("熱帯低気圧"))
+    hints.push("台風・熱帯低気圧の周辺は強風・大雨・乱気流で運航困難。最新の進路情報を必ず確認");
+  if ([...set].some(n => n.includes("前線")) || set.has("低気圧") || set.has("気圧の谷") || set.has("湿った空気の流入"))
+    hints.push("前線・低気圧周辺は降水と視程悪化、雲底の低下、局地的な突風・雷に注意");
+  if (set.has("高気圧") && !hints.length)
+    hints.push("広く安定。朝夕は放射冷却による霧や下層雲、日中は昇温に伴う局地的な風の乱れに留意");
+  return hints;
+}
+
+// 地方別の府県天気概況テキスト群から、全国の気圧配置と天気傾向を自動要約する
+function buildNationalSynopsis() {
+  const regions = NAT_OFFICES
+    .map(([code, label]) => ({ label, o: data.overviews.get(code) }))
+    .filter(r => r.o && !r.o._error && r.o.text);
+  if (!regions.length) return null;
+
+  // 気圧配置: 各地方テキストの先頭付近から総観パターンを集計
+  const patCount = new Map();
+  for (const r of regions) {
+    const head = String(r.o.text).slice(0, 70);
+    for (const [re, name] of SYNOPTIC_PATTERNS) {
+      if (re.test(head)) { patCount.set(name, (patCount.get(name) || 0) + 1); break; }
+    }
+  }
+  const pats = Array.from(patCount).sort((a, b) => b[1] - a[1]);
+  const patNames = pats.map(([n]) => n);
+  const pressure = patNames.length
+    ? `現在、日本付近は<b>${esc(patNames.slice(0, 2).join("と"))}</b>の影響下にあります`
+    : "現在の気圧配置は概況テキストから特定できませんでした";
+
+  // 地方別の天気を広域ブロックに集約
+  const GROUPS = [
+    ["北日本", ["北海道", "東北"]],
+    ["東日本", ["関東甲信", "北陸", "東海"]],
+    ["西日本", ["近畿", "中国", "四国", "九州北部", "九州南部"]],
+    ["沖縄・奄美", ["沖縄"]],
+  ];
+  const wxByLabel = new Map(regions.map(r => [r.label, classifyWeather(r.o.text)]));
+  const blocks = [];
+  for (const [gname, labels] of GROUPS) {
+    const ws = labels.map(l => wxByLabel.get(l)).filter(Boolean);
+    if (!ws.length) continue;
+    blocks.push(`${gname}は${Array.from(new Set(ws)).join("・")}`);
+  }
+  const wxLine = blocks.length ? `天気はおおむね ${blocks.join("、")} の見込みです。` : "";
+
+  const dt = regions.map(r => r.o.reportDatetime).filter(Boolean).sort().slice(-1)[0];
+  return { pressure, wxLine, when: dt ? fmtIso(dt) : "", opsHint: pressureOpsHint(patNames) };
+}
+
+// 全国の概況: 気圧配置ベースの自動要約 + 全国METARのフライトカテゴリ集計文 + 地方別の府県天気概況
 function renderNat() {
   const box = $("natBox");
   const agg = { IMC: [], MVFR: [], VMC: [] };
@@ -1144,7 +1231,24 @@ function renderNat() {
   }
   const total = agg.IMC.length + agg.MVFR.length + agg.VMC.length;
   const parts = [];
+
+  // 気圧配置ベースの全国概況(気象庁 各地方の府県天気概況から自動要約)
+  const syn = buildNationalSynopsis();
+  if (syn) {
+    const ops = syn.opsHint.length
+      ? `<div class="section-label" style="margin-top:8px">運航への一般的な着眼点</div>` +
+        syn.opsHint.map(h => `<div class="imp-line"><span class="tag">🚁</span><span>${esc(h)}</span></div>`).join("")
+      : "";
+    parts.push(
+      `<div style="font-size:12.5px; line-height:1.9">${syn.pressure}。${esc(syn.wxLine)}</div>` +
+      ops +
+      `<div class="ov-meta">気象庁 各地方の府県天気概況をもとに自動要約${syn.when ? `(${esc(syn.when)} 発表)` : ""}。詳細は下の「地方別の天気概況」の全文を確認してください。</div>` +
+      `<hr style="border:none;border-top:1px solid var(--border);margin:10px 0">`
+    );
+  }
+
   if (total) {
+    parts.push(`<div class="section-label" style="margin-top:0">全国の実況サマリ(METAR)</div>`);
     const byRegion = (list) => {
       const m = new Map();
       for (const st of list) {
@@ -1490,35 +1594,105 @@ function showRadarFrame(idx) {
 
 $("radarSlider").addEventListener("input", (e) => showRadarFrame(+e.target.value));
 
-/* ========================= ⑦ 天気図 ========================= */
+/* ========================= ⑦ 天気図(地上・高層・数値予報) ========================= */
+
+// 選択できる天気図の系統。
+//  kind:"wm"  = 気象庁 weather_map(地上の速報/予想天気図・PNG)。regionでnear(日本域)/far(アジア太平洋域)を切替
+//  kind:"nwp" = 気象庁 numericmap(高層天気図・数値予報天気図・PDF)。codeがファイル名、00Z/12Zで初期時刻を切替
+const WX_CHART_FAMILIES = [
+  { key:"sfc_jp",   label:"地上・日本",     kind:"wm",  region:"near" },
+  { key:"sfc_asia", label:"地上・アジア",   kind:"wm",  region:"far" },
+  { key:"aupq78",   label:"高層 850/700",  kind:"nwp", code:"aupq78",
+    note:"アジア 850hPa・700hPa 高度・気温・風・湿数(実況解析)" },
+  { key:"aupq35",   label:"高層 500/300",  kind:"nwp", code:"aupq35",
+    note:"アジア 500hPa・300hPa 高度・気温・風・等風速線(実況解析)" },
+  { key:"fxfe502",  label:"予想 地上・500", kind:"nwp", code:"fxfe502",
+    note:"極東 地上気圧・風・降水量/500hPa高度・渦度(12・24時間予想)" },
+  { key:"fxfe5782", label:"予想 850・700", kind:"nwp", code:"fxfe5782",
+    note:"極東 850hPa気温・風/700hPa鉛直流・湿数/500hPa気温(12・24時間予想)" },
+];
+const WM_SUBS = [["now","実況"],["ft24","24時間予想"],["ft48","48時間予想"]];
+
+let chartFamilyKey = "sfc_jp";
+let wmSub = "now";
+let nwpRun = nwpDefaultRun();
+
+// 数値予報天気図の初期時刻。00Z/12Zの固定URLは常に最新の該当時刻をポイントするため、
+// 発表の目安時刻から新しい方を既定表示する(ユーザーは手動で切替可)。
+function nwpDefaultRun() {
+  const h = new Date().getUTCHours();
+  return (h >= 3 && h < 15) ? "00" : "12";
+}
 
 async function fetchCharts() {
   // FBJP(国内悪天予想図)は静的URL。キャッシュ回避パラメータ付き
   $("fbjpImg").src = `https://www.data.jma.go.jp/airinfo/data/pict/fbjp/fbjp.png?t=${Date.now()}`;
-  const tabs = $("wmTabs"), box = $("wmBox");
   try {
-    const j = await fetchWithTimeout("https://www.jma.go.jp/bosai/weather_map/data/list.json", 12000);
-    const groups = {
-      "実況": j?.near?.now, "24時間予想": j?.near?.ft24, "48時間予想": j?.near?.ft48,
-    };
-    const avail = Object.entries(groups).filter(([, arr]) => Array.isArray(arr) && arr.length);
-    if (!avail.length) throw new Error("list.json構造が想定外");
-    tabs.innerHTML = avail.map(([label], i) =>
-      `<button data-i="${i}" class="${i === 0 ? "active" : ""}">${label}</button>`).join("");
-    const show = (i) => {
-      const files = avail[i][1];
-      const file = files[files.length - 1];
-      box.innerHTML = `<img class="chart-img" loading="lazy" alt="${esc(avail[i][0])}天気図" src="https://www.jma.go.jp/bosai/weather_map/data/png/${esc(file)}">`;
-      tabs.querySelectorAll("button").forEach((b, bi) => b.classList.toggle("active", bi === i));
-    };
-    tabs.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => show(+b.dataset.i)));
-    show(0);
+    data.wmList = await fetchWithTimeout("https://www.jma.go.jp/bosai/weather_map/data/list.json", 12000);
   } catch (e) {
-    tabs.innerHTML = "";
-    box.innerHTML = `<div class="muted">天気図リストの取得に失敗しました(${esc(e.message)})。
-      <a href="https://www.jma.go.jp/bosai/weather_map/" target="_blank" rel="noopener">気象庁 天気図ページ</a>を直接確認してください。</div>`;
+    if (!data.wmList) data.wmList = { _error: e.message };
+  }
+  renderChartFamily();
+  renderChart();
+}
+
+function wmRegionAvailable(region) {
+  const g = data.wmList && data.wmList[region];
+  return !!(g && ((g.now && g.now.length) || (g.ft24 && g.ft24.length) || (g.ft48 && g.ft48.length)));
+}
+
+function renderChartFamily() {
+  // 地上天気図はlist.jsonに該当域があるものだけ表示。高層・数値予報は常時候補に出す。
+  const fams = WX_CHART_FAMILIES.filter(f => f.kind !== "wm" || wmRegionAvailable(f.region));
+  if (!fams.some(f => f.key === chartFamilyKey)) chartFamilyKey = (fams[0] && fams[0].key) || "sfc_jp";
+  $("chartFamily").innerHTML = fams.map(f =>
+    `<button data-k="${f.key}" class="${f.key === chartFamilyKey ? "active" : ""}">${esc(f.label)}</button>`).join("");
+}
+
+function renderChart() {
+  const fam = WX_CHART_FAMILIES.find(f => f.key === chartFamilyKey) || WX_CHART_FAMILIES[0];
+  const sub = $("chartSub"), box = $("wmBox"), note = $("chartNote");
+  if (fam.kind === "wm") {
+    const g = (data.wmList && data.wmList[fam.region]) || {};
+    const subs = WM_SUBS.filter(([k]) => Array.isArray(g[k]) && g[k].length);
+    if (!subs.some(([k]) => k === wmSub)) wmSub = (subs[0] && subs[0][0]) || "now";
+    sub.innerHTML = subs.map(([k, label]) =>
+      `<button data-s="${k}" class="${k === wmSub ? "active" : ""}">${esc(label)}</button>`).join("");
+    const files = g[wmSub] || [];
+    if (!files.length) {
+      box.innerHTML = `<div class="muted">この天気図は現在取得できません。
+        <a href="https://www.jma.go.jp/bosai/weather_map/" target="_blank" rel="noopener">気象庁 天気図ページ</a>を確認してください。</div>`;
+    } else {
+      const file = files[files.length - 1];
+      box.innerHTML = `<img class="chart-img" loading="lazy" alt="${esc(fam.label)}天気図" src="https://www.jma.go.jp/bosai/weather_map/data/png/${esc(file)}">`;
+    }
+    note.innerHTML = `速報天気図(実況)・予想天気図。出典:<a href="https://www.jma.go.jp/bosai/weather_map/" target="_blank" rel="noopener">気象庁 天気図</a>`;
+  } else {
+    // 高層天気図・数値予報天気図はPDF配信。00Z/12Z切替 + 別タブリンク(端末により枠内表示不可のため)
+    sub.innerHTML = [["00","00Z(09JST基準)"],["12","12Z(21JST基準)"]].map(([k, label]) =>
+      `<button data-r="${k}" class="${k === nwpRun ? "active" : ""}">${esc(label)}</button>`).join("");
+    const url = `https://www.jma.go.jp/bosai/numericmap/data/nwpmap/${fam.code}_${nwpRun}.pdf`;
+    box.innerHTML = `
+      <div class="embed-tall"><iframe src="${esc(url)}" loading="lazy" title="${esc(fam.label)}"></iframe></div>
+      <div style="margin-top:8px"><a class="primary btnlink" href="${esc(url)}" target="_blank" rel="noopener">🌐 PDFを別タブで開く</a></div>`;
+    note.innerHTML = `${esc(fam.note || "")}<br>PDF形式のため端末によっては枠内に表示されないことがあります。その場合は上のボタンから別タブでご覧ください。
+      出典:<a href="https://www.jma.go.jp/bosai/numericmap/#type=upper" target="_blank" rel="noopener">気象庁 高層天気図</a> ·
+      <a href="https://www.jma.go.jp/bosai/numericmap/#type=nwp" target="_blank" rel="noopener">数値予報天気図</a>`;
   }
 }
+
+$("chartFamily").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  chartFamilyKey = b.dataset.k;
+  renderChartFamily();
+  renderChart();
+});
+$("chartSub").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.s != null) wmSub = b.dataset.s;
+  if (b.dataset.r != null) nwpRun = b.dataset.r;
+  renderChart();
+});
 
 /* ========================= 下層悪天予想図・飛行場時系列予報(画像埋め込み) ========================= */
 
