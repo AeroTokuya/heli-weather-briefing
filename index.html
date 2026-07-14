@@ -865,7 +865,7 @@ function metarRowHtml(icao, name, rec, mil, dist) {
   const milBadge = mil ? ` <span class="badge" style="background:#8a6d3b;color:#fff">${mil}</span>` : "";
   const distTxt = dist != null ? ` · ${Math.round(dist)}NM` : "";
   const facts = m
-    ? `風 <b>${m.wdir ?? "-"}°/${m.wspd ?? "-"}kt${m.wgst ? "G" + m.wgst : ""}</b> · 視程 <b>${m.visib ?? "-"}SM</b> · 雲 <b>${esc(cloudsToText(m.clouds))}</b> · QNH <b>${m.altim ? Math.round(m.altim) : "-"}</b>`
+    ? `風 <b>${m.wdir ?? "-"}°/${m.wspd ?? "-"}kt${m.wgst ? "G" + m.wgst : ""}</b> · 視程 <b>${visibToKm(m.visib)}</b> · 雲 <b>${esc(cloudsToText(m.clouds))}</b> · QNH <b>${altimToInHg(m.altim)}inHg</b>`
     : `<span class="muted">METAR未配信</span>`;
   const detail = `
     ${m ? `<div class="section-label">METAR ${esc(fmtIso(m.reportTime))}</div><div class="raw">${esc(m.rawOb)}</div>` : ""}
@@ -883,6 +883,20 @@ function metarRowHtml(icao, name, rec, mil, dist) {
     </div>`;
 }
 
+// AWCのvisibはSM単位("10+"等の文字列あり)→ km表示に換算
+function visibToKm(v) {
+  if (v == null) return "-";
+  const plus = String(v).includes("+");
+  const num = parseFloat(v);
+  if (isNaN(num)) return String(v);
+  const km = num * 1.609344;
+  const txt = (plus || km >= 9.95) ? String(Math.round(km)) : km.toFixed(1);
+  return txt + "km" + (plus ? "以上" : "");
+}
+// AWCのaltimはhPa → inHg表示に換算
+function altimToInHg(a) {
+  return a ? (a / 33.8639).toFixed(2) : "-";
+}
 function cloudsToText(clouds) {
   if (!clouds || !clouds.length) return "情報なし";
   return clouds.filter(c => c.cover && c.cover !== "SKC" && c.cover !== "CLR")
@@ -1306,7 +1320,7 @@ function spotBriefHtml(s) {
   if (m) {
     const cat = normalizeCat(m.fltCat);
     catBadge = `<span class="badge ${cat}">${cat}</span>`;
-    const facts = `風${m.wdir ?? "-"}°/${m.wspd ?? "-"}kt${m.wgst ? "G" + m.wgst : ""}・視程${m.visib ?? "-"}SM・雲${esc(cloudsToText(m.clouds))}`;
+    const facts = `風${m.wdir ?? "-"}°/${m.wspd ?? "-"}kt${m.wgst ? "G" + m.wgst : ""}・視程${visibToKm(m.visib)}・雲${esc(cloudsToText(m.clouds))}`;
     if (cat === "IMC") add(2, `実況はIMC(${facts}) — 有視界飛行は困難です`);
     else if (cat === "MVFR") add(1, `実況はMVFR・限界域(${facts})`);
     else if (cat === "VMC") add(0, `実況はVMC(${facts})`);
